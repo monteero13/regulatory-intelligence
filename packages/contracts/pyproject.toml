@@ -1,0 +1,10 @@
+[project]
+name = "contracts"
+version = "0.1.0"
+description = "Stable shared contracts: event envelope and domain enums"
+requires-python = ">=3.13,<3.14"
+dependencies = ["pydantic>=2.11"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

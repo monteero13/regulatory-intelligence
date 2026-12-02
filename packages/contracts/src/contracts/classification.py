@@ -1,0 +1,10 @@
+from enum import StrEnum
+
+
+class ClassificationStatus(StrEnum):
+    RELEVANT = "RELEVANT"
+    NOT_RELEVANT = "NOT_RELEVANT"
+    AMBIGUOUS = "AMBIGUOUS"
+    TECHNICAL_NOISE = "TECHNICAL_NOISE"
+    PENDING_REVIEW = "PENDING_REVIEW"
+    ERROR = "ERROR"

@@ -1,0 +1,49 @@
+# Architecture overview
+
+## Services
+
+| Service | Responsibility | Talks to | Must not |
+|---|---|---|---|
+| ingestion | PageCrawl polling, normalization, persistence of detected changes, event publishing | MongoDB, RabbitMQ, PageCrawl | classify changes |
+| orchestrator | LangGraph workflow, noise filtering, classification, routing, aggregation; MongoDB MCP knowledge adapter | MongoDB, PostgreSQL, RabbitMQ, browser (HTTP), documents (HTTP), LLM | automate browsers |
+| browser | Playwright MCP investigation (modal, diagram, dedicated page), screenshots, document discovery | artifact storage | extract documents |
+| documents | PDF retrieval, validation, PyMuPDF screening | MongoDB, artifact storage | poll PageCrawl |
+
+Services never import each other; shared code lives in `packages/contracts` (stable contracts) and `packages/common` (settings, logging, health app, readiness checks).
+
+## MVP flow
+
+```text
+PageCrawl ──poll──> ingestion ──persist──> MongoDB (changes)
+                        │ change.normalized (RabbitMQ)
+                        ▼
+                   orchestrator (LangGraph, checkpoints in PostgreSQL)
+                        │  filter noise → knowledge (MongoDB MCP) → classify (LLM)
+                        ├── HTTP /v1 ──> browser    (ambiguous changes)
+                        ├── HTTP /v1 ──> documents  (discovered PDFs)
+                        ▼
+                   MongoDB (assessments, executions) + workflow.completed / workflow.failed
+```
+
+Communication choices: [ADR 0002](../decisions/0002-service-communication.md). Events: [contracts/events.md](../contracts/events.md).
+
+## Data ownership
+
+- **MongoDB `ri_business`**: business entities and results. Each collection has one writer service ([ADR 0003](../decisions/0003-mongodb-ownership.md)). Single-node replica set `rs0` in dev for transactions.
+- **Regulatory knowledge**: separate database, read only through the MongoDB MCP adapter in the orchestrator. Collections are documented when the real MCP server is inspected (Phase 2).
+- **PostgreSQL**: LangGraph checkpoints only. Not a business source of truth.
+- **Artifact storage**: screenshots, PDFs and extracted content. Docker volume `artifacts-data` mounted at `/data/artifacts` in browser and documents; only references travel in messages, HTTP responses and graph state.
+
+## Operational conventions
+
+- Configuration from environment variables, validated at startup (`common.settings.BaseServiceSettings`).
+- JSON logs on stdout with `service`, `correlation_id` and, when bound, `execution_id`, `change_id`, `account_id` (`common.log.trace_context`).
+- `X-Correlation-ID` header is accepted or generated and returned on every HTTP response.
+- `GET /health`: liveness, no dependencies. `GET /ready`: 200 only when every dependency check passes, else 503 with per-check `ok`/`fail` (details only in logs).
+
+## Open decisions
+
+- Origin of accounts, analysts and monitored URLs (PageCrawl, our MongoDB or both) — Phase 1.
+- PageCrawl API capabilities (endpoints, pagination, rate limits, webhooks) — need documentation before Phase 1.
+- Concrete MongoDB MCP server, transport and knowledge collections — Phase 2.
+- Playwright MCP deployment (sidecar of browser?) — Phase 4.

@@ -1,0 +1,105 @@
+# Development environment. Usage: cp .env.example .env && docker compose up -d --build
+name: regulatory-intelligence
+
+x-app-env: &app-env
+  ENVIRONMENT: ${ENVIRONMENT:-dev}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+
+x-mongodb-uri: &mongodb-uri mongodb://mongodb:27017/ri_business?replicaSet=rs0
+x-rabbitmq-url: &rabbitmq-url amqp://${RABBITMQ_USER:?}:${RABBITMQ_PASSWORD:?}@rabbitmq:5672/
+
+services:
+  mongodb:
+    image: mongo:8.0
+    # Single-node replica set: required for transactions (outbox pattern, ADR 0003).
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      # Initiates the replica set on first run; idempotent afterwards.
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status().ok } catch (e) { rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'mongodb:27017'}]}).ok }"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+    ports: ["127.0.0.1:${POSTGRES_HOST_PORT:-5432}:5432"]
+    volumes: [pg-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?}
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+  ingestion:
+    build: { context: ., dockerfile: services/ingestion/Dockerfile }
+    environment:
+      <<: *app-env
+      MONGODB_URI: *mongodb-uri
+      RABBITMQ_URL: *rabbitmq-url
+    ports: ["127.0.0.1:8001:8000"]
+    depends_on:
+      mongodb: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  orchestrator:
+    build: { context: ., dockerfile: services/orchestrator/Dockerfile }
+    environment:
+      <<: *app-env
+      MONGODB_URI: *mongodb-uri
+      RABBITMQ_URL: *rabbitmq-url
+      POSTGRES_DSN: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+    ports: ["127.0.0.1:8002:8000"]
+    depends_on:
+      mongodb: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+  browser:
+    build: { context: ., dockerfile: services/browser/Dockerfile }
+    environment:
+      <<: *app-env
+      ARTIFACTS_DIR: /data/artifacts
+    ports: ["127.0.0.1:8003:8000"]
+    volumes: [artifacts-data:/data/artifacts]
+
+  documents:
+    build: { context: ., dockerfile: services/documents/Dockerfile }
+    environment:
+      <<: *app-env
+      MONGODB_URI: *mongodb-uri
+      ARTIFACTS_DIR: /data/artifacts
+    ports: ["127.0.0.1:8004:8000"]
+    volumes: [artifacts-data:/data/artifacts]
+    depends_on:
+      mongodb: { condition: service_healthy }
+
+volumes:
+  mongo-data:
+  pg-data:
+  rabbitmq-data:
+  artifacts-data:

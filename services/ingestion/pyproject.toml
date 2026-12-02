@@ -1,0 +1,13 @@
+[project]
+name = "ingestion"
+version = "0.1.0"
+description = "PageCrawl polling, change normalization and event publishing"
+requires-python = ">=3.13,<3.14"
+dependencies = ["common[mongo,rabbitmq]"]
+
+[tool.uv.sources]
+common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
