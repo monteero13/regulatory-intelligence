@@ -51,9 +51,14 @@ files = ["services", "packages", "tests"]
 
 [tool.pytest.ini_options]
 testpaths = ["packages", "services", "tests"]
-addopts = ["--import-mode=importlib", "-m", "not integration and not e2e and not pagecrawl_live"]
+addopts = [
+    "--import-mode=importlib",
+    "-m",
+    "not integration and not e2e and not pagecrawl_live and not llm_live",
+]
 markers = [
     "integration: requires infrastructure from `docker compose up -d`",
     "pagecrawl_live: read-only calls to the real PageCrawl API (needs PAGECRAWL_API_TOKEN)",
+    "llm_live: one real call to the configured LLM (needs LLM_*; costs tokens)",
     "e2e: end-to-end workflow scenarios",
 ]
