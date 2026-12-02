@@ -3,10 +3,19 @@ name = "orchestrator"
 version = "0.1.0"
 description = "LangGraph regulatory workflow execution and decisions"
 requires-python = ">=3.13,<3.14"
-dependencies = ["common[mongo,postgres,rabbitmq]"]
+dependencies = [
+    "common[mongo,postgres,rabbitmq]",
+    "contracts",
+    # Provider-agnostic chat models (init_chat_model) + structured output. The provider's
+    # integration package (e.g. langchain-openai) is added once the provider is confirmed.
+    "langchain>=1.5",
+    # Official MCP client SDK: HTTP transport to the knowledge MCP server (ADR 0007).
+    "mcp>=2.3",
+]
 
 [tool.uv.sources]
 common = { workspace = true }
+contracts = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]
