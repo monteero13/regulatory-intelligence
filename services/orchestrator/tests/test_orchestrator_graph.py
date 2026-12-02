@@ -89,7 +89,10 @@ def test_ambiguous_investigation_with_relevant_document() -> None:
     found = investigation("https://x.gov/a.pdf", "https://x.gov/b.pdf")
     _run(
         nodes(
-            classifier=FakeClassifier(classification(S.AMBIGUOUS, NextAction.INVESTIGATE)),
+            classifier=FakeClassifier(
+                classification(S.AMBIGUOUS, NextAction.INVESTIGATE),
+                reassessed=classification(S.RELEVANT),
+            ),
             investigator=FakeInvestigator(found),
             screener=FakeScreener({"https://x.gov/a.pdf": False, "https://x.gov/b.pdf": True}),
             assessments=store,
@@ -307,3 +310,28 @@ def test_failed_investigation_cannot_confirm_relevance() -> None:
     final = _assessment(store)["final_result"]
     assert final["status"] == S.PENDING_REVIEW
     assert final["reason"] == "investigation failed: relevance not confirmed"
+
+
+def test_relevant_document_rejected_by_reassessment_goes_to_review() -> None:
+    from orchestrator.nodes import decide
+
+    state: Any = {
+        "classification": {"status": S.NOT_RELEVANT},
+        "reassessment": {"status": S.NOT_RELEVANT},
+        "document_results": [{"relevant": True}],
+    }
+    assert decide(state) == (
+        S.PENDING_REVIEW,
+        "a linked document looks relevant but the change does not",
+    )
+    state["reassessment"] = None
+    assert decide(state) == (S.RELEVANT, "relevant document found")
+
+
+def test_attached_documents_are_collected_not_screened() -> None:
+    store = FakeAssessments()
+    screener = FakeScreener({})
+    found = investigation(attached=("https://x.gov/annex.pdf",))
+    _run(nodes(investigator=FakeInvestigator(found), screener=screener, assessments=store))
+    assert screener.requests == []
+    assert _assessment(store)["final_result"]["document_refs"] == ["https://x.gov/annex.pdf"]

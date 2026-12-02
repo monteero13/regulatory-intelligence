@@ -117,6 +117,7 @@ services:
       - --allowed-hosts=playwright-mcp:8931,localhost:8931,127.0.0.1:8931
       - --output-max-size=52428800
       - --timeout-navigation=30000
+      - --user-agent=${BROWSER_USER_AGENT:?set BROWSER_USER_AGENT in .env}
     ports: ["127.0.0.1:8931:8931"]
     restart: unless-stopped
 
@@ -152,6 +153,7 @@ services:
       ARTIFACTS_DIR: /data/artifacts
       ALLOWED_PRIVATE_HOSTS: ${ALLOWED_PRIVATE_HOSTS:-fixture-site}
       MCP_ALLOWED_HOSTS: pdf-mcp:8000,localhost:8005,127.0.0.1:8005
+      BROWSER_USER_AGENT: ${BROWSER_USER_AGENT:-}
     ports: ["127.0.0.1:8005:8000"]
     volumes: [artifacts-data:/data/artifacts]
     restart: unless-stopped
@@ -207,6 +209,7 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_API_VERSION: ${LLM_API_VERSION:-}
       LLM_DEPLOYMENT: ${LLM_DEPLOYMENT:-}
+      BROWSER_USER_AGENT: ${BROWSER_USER_AGENT:-}
     ports: ["127.0.0.1:8004:8000"]
     extra_hosts: ["host.docker.internal:host-gateway"]  # host-local LLM (Ollama)
     restart: unless-stopped

@@ -63,6 +63,9 @@ REASSESS_SYSTEM = (
 modals, diagrams) and by screening linked documents. Base your final decision on that
 evidence, not only on the change headline. Evidence quotes may come from the change, the
 detail-view text or the document findings, always verbatim.
+- Documents and pages found by the browser may belong to other notices of the same site
+(lists, sidebars). Judge the change itself: a relevant document only counts if it is
+clearly part of this change.
 - AMBIGUOUS now means: even with the investigated content the relevance cannot be decided.
 """
 )

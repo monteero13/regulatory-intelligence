@@ -174,7 +174,7 @@ def test_change_is_traceable_across_all_services() -> None:
     # Execution history (orchestrator consumer)
     assert trace["execution"]["attempt_count"] == 1
     assert trace["execution"]["attempts"][0]["outcome"] == "COMPLETED"
-    # Assessment: ambiguous -> investigated -> document screened (LLM on) or undecided (LLM off)
+    # Assessment: ambiguous -> investigated -> reassessed with the detail view
     assessment = trace["assessment"]
     assert assessment["final_result"]["status"] in {"PENDING_REVIEW", "RELEVANT"}
     assert assessment["final_result"]["reason"] != "classification"  # went through investigation
@@ -187,10 +187,11 @@ def test_change_is_traceable_across_all_services() -> None:
     assert tooling["adapter_contract"] == "playwright-mcp v0.0.86"
     assert tooling["mcp_calls"] == len(investigation["mcp_calls"]) > 0
     assert investigation["response"]["screenshots"]
-    # Documents: the PDF found in the modal is linked to the change
-    [document] = trace["documents"]
-    assert document["document_url"] == "http://fixture-site/docs/amendment-2026-14.pdf"
-    assert document["execution_id"] == trace["execution_id"]
+    # Documents: the PDF attached in the modal is collected for later processing, not screened
+    # (only a change that is itself a document is screened, ADR 0018)
+    pdf = "http://fixture-site/docs/amendment-2026-14.pdf"
+    assert pdf in assessment["final_result"]["document_refs"]
+    assert trace["documents"] == []
 
 
 def test_unknown_change_trace_is_404() -> None:

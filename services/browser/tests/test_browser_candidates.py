@@ -49,7 +49,7 @@ def test_rank_prefers_candidates_matching_changed_text() -> None:
     candidates = extract_candidates(SNAPSHOT, PAGE)
     ranked = rank(candidates, ["New amendment details published", "Phase 1: 2027 deadline"])
     names = [c.name for c, _ in ranked]
-    assert names[:2] == ["Phase 1: 2027", "View amendment details"]
+    assert set(names[:2]) == {"Phase 1: 2027", "View amendment details"}  # both full matches
     assert "Phase 2: 2029" in names  # partial match ("phase")
     assert all(s > 0 for _, s in ranked)
 
@@ -76,3 +76,11 @@ def test_document_and_site_detection() -> None:
     assert not is_document("http://regulator/detail.html")
     assert same_site("http://regulator/x", PAGE)
     assert not same_site("https://other.example/x", PAGE)
+
+
+def test_function_words_never_match() -> None:
+    link = Candidate(
+        CandidateKind.LINK, "Read the full implementation guidance", "e1", "http://x/d"
+    )
+    assert rank([link], ["Public consultation on the 2 GHz band"]) == []
+    assert rank([link], ["New implementation guidance"])  # content words still match

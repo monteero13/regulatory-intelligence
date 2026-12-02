@@ -88,8 +88,19 @@ def extract_candidates(snapshot: str, page_url: str) -> list[Candidate]:
     return candidates
 
 
+# Function words never count as a match (EN/ES/FR/MS): "the" in a hint must not select
+# "Read the full guidance".
+STOPWORDS = frozenset(
+    """the and for with from that this are was were has have new not all any its into our
+    your their more read view see click here page pdf
+    los las del por con para una que sus como más sobre
+    les des pour avec dans une sur par aux est sont
+    dan yang untuk dengan dari pada ini itu bagi oleh""".split()
+)
+
+
 def _tokens(text: str) -> set[str]:
-    return {w.lower().strip(".-/") for w in _WORD.findall(text)} - {""}
+    return {w.lower().strip(".-/") for w in _WORD.findall(text)} - {""} - STOPWORDS
 
 
 def score(candidate: Candidate, hints: list[str]) -> float:

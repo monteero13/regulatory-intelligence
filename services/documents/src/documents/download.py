@@ -41,8 +41,18 @@ class DocumentFetcher:
         allowed_private_hosts: frozenset[str] = frozenset(),
         max_redirects: int = 3,
         resolver: Resolver = resolve_host,
+        user_agent: str | None = None,
     ) -> None:
         self._http = http
+        self._headers = (
+            {
+                "User-Agent": user_agent,
+                "Accept": "text/html,application/xhtml+xml,application/pdf,*/*;q=0.8",
+                "Accept-Language": "en,es;q=0.8",
+            }
+            if user_agent
+            else {}
+        )
         self._max_bytes = max_bytes
         self._allowed = allowed_private_hosts
         self._max_redirects = max_redirects
@@ -53,7 +63,9 @@ class DocumentFetcher:
         for _ in range(self._max_redirects + 1):
             await self._check_target(current)
             try:
-                async with self._http.stream("GET", current, follow_redirects=False) as response:
+                async with self._http.stream(
+                    "GET", current, headers=self._headers, follow_redirects=False
+                ) as response:
                     if response.is_redirect:
                         current = urljoin(current, response.headers.get("location", ""))
                         continue

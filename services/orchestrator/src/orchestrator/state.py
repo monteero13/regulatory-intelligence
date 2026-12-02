@@ -40,7 +40,8 @@ class WorkflowState(TypedDict):
     classification: NotRequired[dict[str, Any] | None]  # initial, from the change only
     reassessment: NotRequired[dict[str, Any] | None]  # final, with investigated evidence
     investigation: NotRequired[dict[str, Any] | None]
-    document_refs: NotRequired[list[str]]
+    document_refs: NotRequired[list[str]]  # attached/linked: collected for later processing
+    detail_document_refs: NotRequired[list[str]]  # the change itself is a document: screened
     document_results: NotRequired[list[dict[str, Any]]]
     # Processing
     status: NotRequired[WorkflowStatus]
