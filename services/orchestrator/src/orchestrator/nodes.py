@@ -7,11 +7,13 @@ from typing import Any
 
 from contracts import ClassificationStatus
 from contracts.investigation import InvestigationRequest, InvestigationResponse
+from contracts.screening import MAX_CONTEXT_TERMS, ScreeningRequest, ScreeningResponse
 from orchestrator import noise
 from orchestrator.domain import (
     ChangeInput,
     ClassificationResult,
     Confidence,
+    ContextKind,
     NextAction,
     RegulatoryContext,
 )
@@ -23,7 +25,6 @@ from orchestrator.ports import (
     DocumentScreener,
     Investigator,
     KnowledgeProvider,
-    ScreeningResult,
 )
 from orchestrator.state import ErrorRecord, WorkflowState, WorkflowStatus
 
@@ -134,15 +135,27 @@ class WorkflowNodes:
         return {"document_refs": unique}
 
     async def screen_documents(self, state: WorkflowState) -> Update:
-        results, errors = [], []
-        for ref in state.get("document_refs", []):
+        context = RegulatoryContext.model_validate(state.get("regulatory_context") or {})
+        technologies = [i.content for i in context.items if i.kind is ContextKind.TECHNOLOGY]
+        parameters = [i.content for i in context.items if i.kind is ContextKind.PARAMETER]
+        results: list[dict[str, Any]] = []
+        errors: list[ErrorRecord] = []
+        for url in state.get("document_refs", []):
+            request = ScreeningRequest(
+                execution_id=state["execution_id"],
+                correlation_id=state["correlation_id"],
+                change_id=state["change_id"],
+                account_id=state["account_id"],
+                document_url=url,
+                technologies=technologies[:MAX_CONTEXT_TERMS],
+                parameters=parameters[:MAX_CONTEXT_TERMS],
+            )
             try:
-                result = await self.screener.screen(ref, state["execution_id"])
+                results.append(summarize_screening(await self.screener.screen(request)))
             except DependencyUnavailable as exc:
                 # One failed document never stops the others.
-                result = ScreeningResult(document_ref=ref, relevant=None, error=str(exc)[:500])
-                errors.append(_error("screen_documents", "unavailable", f"{ref}: {exc}"))
-            results.append(result.model_dump(mode="json"))
+                results.append({"document_ref": url, "relevant": None, "error": str(exc)[:500]})
+                errors.append(_error("screen_documents", "unavailable", f"{url}: {exc}"))
         return {"document_results": results, "errors": errors}
 
     async def aggregate_findings(self, state: WorkflowState) -> Update:
@@ -212,6 +225,22 @@ def summarize_investigation(response: InvestigationResponse) -> dict[str, Any]:
         "document_refs": response.document_refs,
         "discovered_urls": response.discovered_urls[:MAX_DISCOVERED_URLS],
         "navigation_steps": len(response.navigation),
+    }
+
+
+def summarize_screening(response: ScreeningResponse) -> dict[str, Any]:
+    """References and verdict only: findings with quotes live in the documents service."""
+    return {
+        "document_ref": response.document_url,
+        "status": response.status,
+        "relevant": response.relevant,
+        "screening_id": response.screening_id,
+        "document_sha256": response.document_sha256,
+        "storage_ref": response.storage_ref,
+        "findings_count": len(response.findings),
+        "coverage_complete": response.coverage_complete,
+        "reused": response.reused,
+        "error": response.error,
     }
 
 

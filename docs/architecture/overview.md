@@ -7,7 +7,7 @@
 | ingestion | PageCrawl polling, normalization, persistence of detected changes, event publishing | MongoDB, RabbitMQ, PageCrawl | classify changes |
 | orchestrator | LangGraph workflow, noise filtering, classification, routing, aggregation; MongoDB MCP knowledge adapter | MongoDB, PostgreSQL, RabbitMQ, browser (HTTP), documents (HTTP), LLM | automate browsers |
 | browser | Playwright MCP investigation (modal, diagram, dedicated page), screenshots, document discovery (ADR 0009) | Playwright MCP sidecar, artifact storage, LLM (optional fallback) | extract documents |
-| documents | PDF retrieval, validation, PyMuPDF screening | MongoDB, artifact storage | poll PageCrawl |
+| documents | PDF download (SSRF-guarded), validation, PyMuPDF extraction, LLM screening (ADR 0010) | MongoDB, artifact storage, LLM | poll PageCrawl |
 
 Services never import each other; shared code lives in `packages/contracts` (stable contracts) and `packages/common` (settings, logging, health app, readiness checks).
 
@@ -29,7 +29,7 @@ Communication choices: [ADR 0002](../decisions/0002-service-communication.md). E
 
 ## Data ownership
 
-- **MongoDB `ri_business`**: business entities and results (ingestion: `pagecrawl_accounts`, `changes`, `outbox`; orchestrator: `assessments`). Each collection has one writer service ([ADR 0003](../decisions/0003-mongodb-ownership.md)). Single-node replica set `rs0` in dev for transactions.
+- **MongoDB `ri_business`**: business entities and results (ingestion: `pagecrawl_accounts`, `changes`, `outbox`; orchestrator: `assessments`; documents: `documents`, `screenings`, `document_changes`). Each collection has one writer service ([ADR 0003](../decisions/0003-mongodb-ownership.md)). Single-node replica set `rs0` in dev for transactions.
 - **Regulatory knowledge**: separate database, read only through the MongoDB MCP adapter in the orchestrator. Collections are documented when the real MCP server is inspected (Phase 2).
 - **PostgreSQL**: LangGraph checkpoints only. Not a business source of truth.
 - **Artifact storage**: screenshots, PDFs and extracted content. Docker volume `artifacts-data` mounted at `/data/artifacts` in browser and documents; only references travel in messages, HTTP responses and graph state.

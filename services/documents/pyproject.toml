@@ -3,9 +3,18 @@ name = "documents"
 version = "0.1.0"
 description = "PDF retrieval and PyMuPDF screening"
 requires-python = ">=3.13,<3.14"
-dependencies = ["common[mongo]"]
+dependencies = [
+    # MongoDB persistence and LLM screening (common[llm] = langchain + Azure OpenAI).
+    "common[llm,mongo]",
+    "contracts",
+    # Streaming document download with size limits.
+    "httpx>=0.28",
+    # PDF text extraction mandated by CLAUDE.md. Used under AGPL-3.0 (ADR 0010).
+    "pymupdf>=2.2",
+]
 
 [tool.uv.sources]
+contracts = { workspace = true }
 common = { workspace = true }
 
 [build-system]

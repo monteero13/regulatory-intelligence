@@ -12,13 +12,18 @@ from pymongo import AsyncMongoClient
 from common.app import create_app
 from common.checks import mongo_check, postgres_check, rabbitmq_check
 from common.llm import LLMSettings, build_chat_model
-from orchestrator.browser_client import HttpInvestigator
 from orchestrator.classifier import RelevanceClassifier, structured
+from orchestrator.clients import HttpInvestigator, HttpScreener
 from orchestrator.consumer import ChangeConsumer, declare_topology
 from orchestrator.graph import build_graph
 from orchestrator.knowledge import StaticKnowledgeProvider
 from orchestrator.nodes import WorkflowNodes
-from orchestrator.ports import Investigator, UnavailableInvestigator, UnavailableScreener
+from orchestrator.ports import (
+    DocumentScreener,
+    Investigator,
+    UnavailableInvestigator,
+    UnavailableScreener,
+)
 from orchestrator.repository import MongoAssessmentStore, MongoChangeReader
 from orchestrator.runner import WorkflowRunner
 from orchestrator.settings import OrchestratorSettings
@@ -89,7 +94,7 @@ async def _build_runner(settings: OrchestratorSettings, stack: AsyncExitStack) -
             max_diff_chars=llm.max_diff_chars,
         ),
         investigator=await _investigator(settings, stack),
-        screener=UnavailableScreener(),
+        screener=await _screener(settings, stack),
         assessments=MongoAssessmentStore(db),
     )
     graph = build_graph(
@@ -110,3 +115,14 @@ async def _investigator(settings: OrchestratorSettings, stack: AsyncExitStack) -
     )
     stack.push_async_callback(http.aclose)
     return HttpInvestigator(http)
+
+
+async def _screener(settings: OrchestratorSettings, stack: AsyncExitStack) -> DocumentScreener:
+    if settings.documents_url is None:
+        logger.warning("DOCUMENTS_URL not set: document screenings will be unavailable")
+        return UnavailableScreener()
+    http = httpx.AsyncClient(
+        base_url=str(settings.documents_url), timeout=settings.documents_timeout_seconds
+    )
+    stack.push_async_callback(http.aclose)
+    return HttpScreener(http)

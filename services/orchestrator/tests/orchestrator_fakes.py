@@ -4,6 +4,7 @@ from typing import Any
 
 from contracts import ClassificationStatus
 from contracts.investigation import InvestigationRequest, InvestigationResponse
+from contracts.screening import ScreeningRequest, ScreeningResponse, ScreeningStatus
 from orchestrator.domain import (
     ChangeInput,
     ClassificationResult,
@@ -14,7 +15,7 @@ from orchestrator.domain import (
     RegulatoryContext,
 )
 from orchestrator.nodes import WorkflowNodes
-from orchestrator.ports import DependencyUnavailable, ScreeningResult
+from orchestrator.ports import DependencyUnavailable
 
 SUBSTANTIVE_DIFF = "@@ -1 +1 @@\n-NOx limit: 5 mg/m3\n+NOx limit: 3 mg/m3\n"
 NOISE_DIFF = "@@ -1 +1 @@\n-© 2025 Ministry\n+© 2026 Ministry\n"
@@ -90,14 +91,22 @@ def investigation(*document_refs: str, status: str = "COMPLETED") -> Investigati
 
 
 class FakeScreener:
-    def __init__(self, relevance: dict[str, bool | None]) -> None:
-        self.relevance = relevance
+    """relevance per URL; the special value "down" simulates an unavailable service."""
 
-    async def screen(self, document_ref: str, execution_id: str) -> ScreeningResult:
-        relevant = self.relevance[document_ref]
-        if relevant is None:
+    def __init__(self, relevance: dict[str, bool | str | None]) -> None:
+        self.relevance = relevance
+        self.requests: list[ScreeningRequest] = []
+
+    async def screen(self, request: ScreeningRequest) -> ScreeningResponse:
+        self.requests.append(request)
+        relevant = self.relevance[str(request.document_url)]
+        if relevant == "down":
             raise DependencyUnavailable("documents down")
-        return ScreeningResult(document_ref=document_ref, relevant=relevant)
+        return ScreeningResponse(
+            document_url=str(request.document_url),
+            status=ScreeningStatus.SCREENED,
+            relevant=relevant if isinstance(relevant, bool) else None,
+        )
 
 
 class FakeAssessments:

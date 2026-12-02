@@ -2,7 +2,7 @@
 
 LangGraph regulatory workflow (Phase 3) and relevance classification with the MongoDB MCP knowledge adapter (Phase 2). Calls `browser` and `documents` over versioned HTTP (ADR 0002). Must not implement browser automation.
 
-Status: Phase 3 workflow implemented ([ADR 0008](../../docs/decisions/0008-langgraph-workflow.md)): LangGraph graph with PostgreSQL checkpoints, `change.normalized` consumer, `assessments` persistence. Classification per [ADR 0007](../../docs/decisions/0007-relevance-classification.md). Investigations call the browser service over HTTP (`browser_client.py`, [ADR 0009](../../docs/decisions/0009-browser-investigation.md)). Pending: knowledge MCP adapter (static example knowledge meanwhile) and the documents client (Phase 5).
+Status: Phase 3 workflow implemented ([ADR 0008](../../docs/decisions/0008-langgraph-workflow.md)): LangGraph graph with PostgreSQL checkpoints, `change.normalized` consumer, `assessments` persistence. Classification per [ADR 0007](../../docs/decisions/0007-relevance-classification.md). Investigations call the browser service over HTTP (`browser_client.py`, [ADR 0009](../../docs/decisions/0009-browser-investigation.md)). Documents are screened by the documents service ([ADR 0010](../../docs/decisions/0010-document-screening.md)). Pending: knowledge MCP adapter (static example knowledge meanwhile).
 
 | Module | Responsibility |
 |---|---|
@@ -19,7 +19,7 @@ Status: Phase 3 workflow implemented ([ADR 0008](../../docs/decisions/0008-langg
 | `repository.py` | read `changes`, write `assessments` |
 | `knowledge.py` | static knowledge provider (dev/e2e) |
 | `ports.py` | node dependencies; unavailable stand-ins when a service is not configured |
-| `browser_client.py` | HTTP client for `POST /v1/investigations` |
+| `clients.py` | HTTP clients for `POST /v1/investigations` and `POST /v1/screenings` |
 
 ## Configuration
 
@@ -42,6 +42,7 @@ Status: Phase 3 workflow implemented ([ADR 0008](../../docs/decisions/0008-langg
 | `NODE_TIMEOUT_SECONDS` / `NODE_MAX_ATTEMPTS` | no | 120 / 3 — per-node timeout and in-graph retries |
 | `CONSUMER_PREFETCH` / `DELIVERY_LIMIT` | no | 1 / 5 |
 | `BROWSER_URL` / `BROWSER_TIMEOUT_SECONDS` | no | unset / 240 — unset: investigations end in `PENDING_REVIEW` |
+| `DOCUMENTS_URL` / `DOCUMENTS_TIMEOUT_SECONDS` | no | unset / 180 — unset: screenings unavailable → `PENDING_REVIEW` |
 
 ## Inspecting the knowledge MCP server
 

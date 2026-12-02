@@ -2,7 +2,7 @@
 
 Monitors regulatory websites, classifies detected changes, investigates ambiguous ones and screens associated documents. See [CLAUDE.md](CLAUDE.md) for engineering rules, [ROADMAP.md](ROADMAP.md) for phases, [docs/architecture/overview.md](docs/architecture/overview.md) for the architecture and [docs/decisions/](docs/decisions/) for ADRs.
 
-**Status:** Phase 4 — ingestion (PageCrawl → `change.normalized`), orchestrator workflow (LangGraph + PostgreSQL checkpoints → `assessments`) and browser investigation (Playwright MCP sidecar). Documents is a Phase 0 skeleton.
+**Status:** Phase 5 — ingestion (PageCrawl → `change.normalized`), orchestrator workflow (LangGraph + PostgreSQL checkpoints → `assessments`), browser investigation (Playwright MCP) and document screening (PyMuPDF + LLM). PyMuPDF is used under AGPL-3.0 (ADR 0010).
 
 ## Layout
 
@@ -26,6 +26,8 @@ uv sync --all-packages
 cp .env.example .env          # adjust passwords; set POSTGRES_HOST_PORT if 5432 is taken
 docker compose up -d --build --wait
 docker compose --profile test up -d   # adds the fixture regulatory site for integration tests
+# If fixture pages return 404 after switching git branches, the bind mount went stale:
+# docker compose --profile test up -d --force-recreate fixture-site
 ```
 
 | Service | URL |
@@ -34,7 +36,7 @@ docker compose --profile test up -d   # adds the fixture regulatory site for int
 | orchestrator | http://localhost:8002/health, `/ready` |
 | browser | http://localhost:8003/health, `/ready`, `POST /v1/investigations` |
 | Playwright MCP | http://localhost:8931/mcp (sidecar) |
-| documents | http://localhost:8004/health, `/ready` |
+| documents | http://localhost:8004/health, `/ready`, `POST /v1/screenings` |
 | RabbitMQ management | http://localhost:15672 |
 
 ## Commands
