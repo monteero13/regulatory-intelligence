@@ -9,6 +9,8 @@ dependencies = [
     "contracts",
     # Streaming document download with size limits.
     "httpx>=0.28",
+    # regulatory-pdf MCP server (server side) and the screening agent's MCP client (ADR 0013).
+    "mcp>=2.3",
     # PDF text extraction mandated by CLAUDE.md. Used under AGPL-3.0 (ADR 0010).
     "pymupdf>=2.2",
 ]

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 
 from common.settings import BaseServiceSettings
 
@@ -21,6 +21,18 @@ class DocumentsSettings(BaseServiceSettings):
     max_chunks: int = Field(default=8, ge=1, le=50)
     # LLM screening (needs LLM_*). Disabled: documents are downloaded/extracted, then FAILED.
     llm_screening_enabled: bool = False
+    # Bounded agent over the regulatory-pdf MCP server when the fast path cannot decide
+    # (ADR 0013). Requires LLM screening and a tool-calling model.
+    pdf_agent_enabled: bool = False
+    pdf_mcp_url: str = "http://pdf-mcp:8000/mcp"
+    pdf_agent_max_tool_calls: int = Field(default=8, ge=1, le=20)
+    pdf_agent_timeout_seconds: float = Field(default=120, gt=0, le=600)
+
+    @model_validator(mode="after")
+    def _agent_needs_llm(self) -> "DocumentsSettings":
+        if self.pdf_agent_enabled and not self.llm_screening_enabled:
+            raise ValueError("PDF_AGENT_ENABLED requires LLM_SCREENING_ENABLED")
+        return self
 
     @property
     def allowed_private_host_set(self) -> frozenset[str]:

@@ -67,3 +67,5 @@ class ScreeningResponse(BaseModel):
     classifier: str | None = None
     prompt_version: str | None = None
     error: str | None = None
+    # Added in v1.1 (optional, backwards compatible): "fast" or "agent" (ADR 0013).
+    method: str | None = None

@@ -134,6 +134,20 @@ services:
       mongodb: { condition: service_healthy }
       playwright-mcp: { condition: service_started }
 
+  # regulatory-pdf MCP server (ADR 0013): same image as documents, different entrypoint.
+  # Claude Code / agents: http://localhost:8005/mcp
+  pdf-mcp:
+    build: { context: ., dockerfile: services/documents/Dockerfile }
+    command: ["python", "-m", "documents.mcp_server"]
+    environment:
+      <<: *app-env
+      ARTIFACTS_DIR: /data/artifacts
+      ALLOWED_PRIVATE_HOSTS: ${ALLOWED_PRIVATE_HOSTS:-fixture-site}
+      MCP_ALLOWED_HOSTS: pdf-mcp:8000,localhost:8005,127.0.0.1:8005
+    ports: ["127.0.0.1:8005:8000"]
+    volumes: [artifacts-data:/data/artifacts]
+    restart: unless-stopped
+
   # Metrics and alert evaluation (ADR 0012). UI: http://localhost:9090 (Alerts tab).
   prometheus:
     image: prom/prometheus:v3.15.1
@@ -161,6 +175,8 @@ services:
       # Private-network hosts allowed as document sources (test fixture site only).
       ALLOWED_PRIVATE_HOSTS: ${ALLOWED_PRIVATE_HOSTS:-fixture-site}
       LLM_SCREENING_ENABLED: ${LLM_SCREENING_ENABLED:-false}
+      PDF_AGENT_ENABLED: ${PDF_AGENT_ENABLED:-false}
+      PDF_MCP_URL: http://pdf-mcp:8000/mcp
       LLM_PROVIDER: ${LLM_PROVIDER:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-}

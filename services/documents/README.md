@@ -11,6 +11,9 @@ Downloads and validates documents discovered by the browser, extracts text per p
 | `screener.py` | LLM screening (`screen_document/v1`) and verification of every finding |
 | `service.py` | pipeline, status mapping, coverage rule, reuse by content hash |
 | `repository.py` | `documents`, `screenings`, `document_changes` |
+| `pdf_tools.py` | bounded PDF querying (info, outline, text, image, search) — semantics of I-CAN-hack/pdf-mcp (MIT) |
+| `mcp_server.py` | `regulatory-pdf` MCP server (`python -m documents.mcp_server`, service `pdf-mcp`) |
+| `agent.py` | bounded screening agent over the MCP server when the fast path cannot decide |
 | `main.py` | `POST /v1/screenings`, health/readiness |
 
 ## API
@@ -30,6 +33,7 @@ Downloads and validates documents discovered by the browser, extracts text per p
 | `ALLOWED_PRIVATE_HOSTS` | no | empty | comma-separated; dev Compose allows `fixture-site` only |
 | `CHUNK_CHARS` / `MAX_CHUNKS` | no | 6000 / 8 | text sent to the LLM is bounded |
 | `LLM_SCREENING_ENABLED` | no | false | requires `LLM_*`; disabled → documents end `FAILED` after validation |
+| `PDF_AGENT_ENABLED` / `PDF_MCP_URL` / `PDF_AGENT_MAX_TOOL_CALLS` | no | false / `http://pdf-mcp:8000/mcp` / 8 | bounded agent (ADR 0013); requires `LLM_SCREENING_ENABLED` |
 
 ## Endpoints
 

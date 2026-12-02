@@ -13,6 +13,7 @@ from common.checks import mongo_check, writable_dir_check
 from common.log import trace_context
 from common.storage import ArtifactStore
 from contracts.screening import ScreeningRequest, ScreeningResponse
+from documents.agent import PdfScreeningAgent, http_connector
 from documents.download import DocumentFetcher
 from documents.metrics import SCREENING_SECONDS, SCREENINGS
 from documents.repository import DocumentRepository
@@ -33,7 +34,9 @@ def build_app(settings: DocumentsSettings | None = None) -> FastAPI:
         )
         http = httpx.AsyncClient(timeout=settings.download_timeout_seconds)
         try:
-            screener, model_id = _screener() if settings.llm_screening_enabled else (None, None)
+            screener, model_id, agent = (
+                _screener(settings) if settings.llm_screening_enabled else (None, None, None)
+            )
             app.state.service = ScreeningService(
                 DocumentFetcher(
                     http,
@@ -47,6 +50,7 @@ def build_app(settings: DocumentsSettings | None = None) -> FastAPI:
                 max_pages=settings.max_pages,
                 chunk_chars=settings.chunk_chars,
                 max_chunks=settings.max_chunks,
+                agent=agent,
             )
             yield
         finally:
@@ -85,13 +89,24 @@ def build_app(settings: DocumentsSettings | None = None) -> FastAPI:
     return app
 
 
-def _screener() -> tuple[DocumentScreener, str]:
+def _screener(
+    settings: DocumentsSettings,
+) -> tuple[DocumentScreener, str, PdfScreeningAgent | None]:
     from common.llm import LLMSettings, build_chat_model
 
     llm = LLMSettings()  # fails fast if LLM_* is incomplete
+    model = build_chat_model(llm)
     screener = DocumentScreener(
-        structured(build_chat_model(llm)),
-        timeout_seconds=llm.timeout_seconds,
-        max_attempts=llm.max_attempts,
+        structured(model), timeout_seconds=llm.timeout_seconds, max_attempts=llm.max_attempts
     )
-    return screener, llm.model_identifier
+    agent = (
+        PdfScreeningAgent(
+            model,
+            http_connector(settings.pdf_mcp_url),
+            max_tool_calls=settings.pdf_agent_max_tool_calls,
+            timeout_seconds=settings.pdf_agent_timeout_seconds,
+        )
+        if settings.pdf_agent_enabled
+        else None
+    )
+    return screener, llm.model_identifier, agent

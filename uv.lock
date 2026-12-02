@@ -367,6 +367,7 @@ dependencies = [
     { name = "common", extra = ["llm", "mongo"] },
     { name = "contracts" },
     { name = "httpx" },
+    { name = "mcp" },
     { name = "pymupdf" },
 ]
 
@@ -375,6 +376,7 @@ requires-dist = [
     { name = "common", extras = ["llm", "mongo"], editable = "packages/common" },
     { name = "contracts", editable = "packages/contracts" },
     { name = "httpx", specifier = ">=0.28" },
+    { name = "mcp", specifier = ">=2.3" },
     { name = "pymupdf", specifier = ">=2.2" },
 ]
 

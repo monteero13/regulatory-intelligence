@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "regulatory-pdf": {
+      "type": "http",
+      "url": "http://localhost:8005/mcp"
+    }
+  }
+}

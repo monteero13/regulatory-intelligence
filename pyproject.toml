@@ -54,7 +54,7 @@ mypy_path = "services/orchestrator/tests:services/documents/tests"
 
 [[tool.mypy.overrides]]
 # PyMuPDF ships partial type hints.
-module = ["documents.extraction", "documents_pdfs"]
+module = ["documents.extraction", "documents.pdf_tools", "documents_pdfs", "test_documents_pdf_tools"]
 disallow_untyped_calls = false
 
 [tool.pytest.ini_options]
