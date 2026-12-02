@@ -1,5 +1,6 @@
 import asyncio
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 import httpx
@@ -160,3 +161,16 @@ def test_stored_changes_and_failures_are_counted() -> None:
         value("ri_ingestion_pagecrawl_requests_total", operation="list_pages", status="200")
         == requests_before + 1
     )
+
+
+def test_changes_are_stored_with_pagecrawl_details(tmp_path: Any) -> None:
+    from common.storage import ArtifactStore
+
+    changes = FakeChanges()
+    worker = _worker(FakeAccounts("ana"), changes)
+    worker._store = ArtifactStore(tmp_path)
+    asyncio.run(worker.poll_once())
+    details = changes.saved[0][0].pagecrawl_details
+    assert details is not None
+    assert details["previous_check_id"] == 10  # check 11's previous check in history
+    assert "images" in details and "elements" in details

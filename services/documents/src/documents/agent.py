@@ -26,6 +26,7 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.shared._httpx_utils import create_mcp_http_client  # exported via its __all__
 from mcp.types import CallToolResult, ListToolsResult, TextContent
 
+from common.llm_audit import llm_purpose
 from documents.extraction import Chunk
 from documents.screener import LLMScreening, ScreeningFailed, Verdict, verify
 
@@ -155,7 +156,8 @@ class PdfScreeningAgent:
         seen: dict[int, list[str]] = {}
         calls = 0
         while calls < self._max_calls:
-            reply = await bound.ainvoke(messages)
+            with llm_purpose("screen_document_agent", AGENT_PROMPT_VERSION):
+                reply = await bound.ainvoke(messages)
             if not isinstance(reply, AIMessage) or not reply.tool_calls:
                 break
             messages.append(reply)
@@ -165,9 +167,10 @@ class PdfScreeningAgent:
                 messages.append(ToolMessage(content=content, tool_call_id=call["id"] or ""))
         logger.info("Agent used %d tool call(s), saw pages %s", calls, sorted(seen))
 
-        raw = await self._model.with_structured_output(LLMScreening).ainvoke(
-            [*messages, HumanMessage(VERDICT_REQUEST)]
-        )
+        with llm_purpose("screen_document_agent_verdict", AGENT_PROMPT_VERSION):
+            raw = await self._model.with_structured_output(LLMScreening).ainvoke(
+                [*messages, HumanMessage(VERDICT_REQUEST)]
+            )
         output = raw if isinstance(raw, LLMScreening) else LLMScreening.model_validate(raw)
         chunks = [
             Chunk(i, page, page, f"[page {page}]\n" + "\n".join(texts))

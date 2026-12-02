@@ -27,7 +27,7 @@ logger = logging.getLogger(__name__)
 def build_app(settings: BrowserSettings | None = None) -> FastAPI:
     settings = settings or BrowserSettings()  # values come from env
     mcp_url = str(settings.playwright_mcp_url)
-    selector = _selector() if settings.llm_selection_enabled else None
+    selector = _selector(settings) if settings.llm_selection_enabled else None
     investigator = Investigator(
         ArtifactStore(settings.artifacts_dir), selector, settings.max_actions_per_page
     )
@@ -106,13 +106,14 @@ def build_app(settings: BrowserSettings | None = None) -> FastAPI:
     return app
 
 
-def _selector() -> LLMCandidateSelector:
+def _selector(settings: BrowserSettings) -> LLMCandidateSelector:
     from common.llm import LLMSettings, build_chat_model
+    from common.llm_audit import mongo_recorder
 
     llm = LLMSettings()  # fails fast if LLM_* is incomplete
-    return LLMCandidateSelector(
-        structured(build_chat_model(llm)), llm.timeout_seconds, llm.model_identifier
-    )
+    audit = mongo_recorder(settings.mongodb_uri.get_secret_value(), settings.mongodb_database)
+    model = build_chat_model(llm, service="browser", audit_recorder=audit)
+    return LLMCandidateSelector(structured(model), llm.timeout_seconds, llm.model_identifier)
 
 
 def _mcp_check(url: str) -> ReadinessCheck:

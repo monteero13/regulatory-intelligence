@@ -11,6 +11,7 @@ from pydantic import ValidationError
 from contracts import ClassificationStatus
 from orchestrator.domain import NextAction
 from orchestrator.nodes import WorkflowNodes
+from orchestrator.observe import Node, NodeObserver, observed
 from orchestrator.ports import DependencyUnavailable
 from orchestrator.state import WorkflowState
 
@@ -59,34 +60,41 @@ def build_graph(
     *,
     node_timeout_seconds: float,
     max_attempts: int,
+    observer: NodeObserver | None = None,
 ) -> CompiledStateGraph[WorkflowState, None, WorkflowState, WorkflowState]:
     retry = RetryPolicy(max_attempts=max_attempts, retry_on=_transient)
 
+    def step(node: Node) -> Any:  # Any: LangGraph's add_node overloads use internal protocols
+        return observed(node, observer)
+
     graph = StateGraph(WorkflowState)
     graph.add_node(
-        "load_change", nodes.load_change, retry_policy=retry, timeout=node_timeout_seconds
+        "load_change", step(nodes.load_change), retry_policy=retry, timeout=node_timeout_seconds
     )
     graph.add_node(
         "filter_technical_noise",
-        nodes.filter_technical_noise,
+        step(nodes.filter_technical_noise),
         retry_policy=retry,
         timeout=node_timeout_seconds,
     )
     graph.add_node(
         "retrieve_regulatory_context",
-        nodes.retrieve_regulatory_context,
+        step(nodes.retrieve_regulatory_context),
         retry_policy=retry,
         timeout=node_timeout_seconds,
     )
     # The classifier has its own timeout/retry budget per LLM call.
-    graph.add_node("classify_relevance", nodes.classify_relevance, retry_policy=retry)
+    graph.add_node("classify_relevance", step(nodes.classify_relevance), retry_policy=retry)
     # Bounded by the browser client timeout (above the browser's own investigation budget).
-    graph.add_node("investigate_change", nodes.investigate_change, retry_policy=retry)
-    graph.add_node("discover_documents", nodes.discover_documents)
-    graph.add_node("screen_documents", nodes.screen_documents, retry_policy=retry)
-    graph.add_node(AGGREGATE, nodes.aggregate_findings)
+    graph.add_node("investigate_change", step(nodes.investigate_change), retry_policy=retry)
+    graph.add_node("discover_documents", step(nodes.discover_documents))
+    graph.add_node("screen_documents", step(nodes.screen_documents), retry_policy=retry)
+    graph.add_node(AGGREGATE, step(nodes.aggregate_findings))
     graph.add_node(
-        "persist_results", nodes.persist_results, retry_policy=retry, timeout=node_timeout_seconds
+        "persist_results",
+        step(nodes.persist_results),
+        retry_policy=retry,
+        timeout=node_timeout_seconds,
     )
 
     graph.add_edge(START, "load_change")

@@ -38,6 +38,7 @@ docker compose --profile test up -d   # adds the fixture regulatory site for int
 | Playwright MCP | http://localhost:8931/mcp (sidecar) |
 | documents | http://localhost:8004/health, `/ready`, `POST /v1/screenings` |
 | RabbitMQ management | http://localhost:15672 |
+| **Monitoring dashboard** | **http://localhost:8501** (Streamlit, read-only, ADR 0014) |
 | Prometheus (metrics, alerts) | http://localhost:9090 |
 | regulatory-pdf MCP server | http://localhost:8005/mcp (registered in `.mcp.json` for Claude Code, ADR 0013) |
 | Service metrics | `GET /metrics` on every service |

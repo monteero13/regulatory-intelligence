@@ -14,11 +14,12 @@ cp .env.example .env      # if you do not have one yet; never commit .env
 | `PAGECRAWL_BASE_URL`, `PAGECRAWL_TOKEN_ENCRYPTION_KEY` | `https://pagecrawl.io`; key from `uv run python -m ingestion.accounts generate-key` |
 | `PAGECRAWL_API_TOKEN` | your token (live PageCrawl test only) |
 | `LLM_PROVIDER=azure_openai`, `LLM_MODEL`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_API_VERSION`, `LLM_DEPLOYMENT` | Azure OpenAI resource |
+| or a local model: `LLM_PROVIDER=openai`, `LLM_MODEL=qwen3:4b-instruct-2507-q4_K_M`, `LLM_BASE_URL=http://host.docker.internal:11434/v1`, `LLM_API_KEY=ollama` | Ollama on the host (must listen beyond 127.0.0.1 and the firewall must allow Docker networks, e.g. `ufw allow in from 172.16.0.0/12 to any port 11434 proto tcp`) |
 | `LLM_SCREENING_ENABLED=true`, `PDF_AGENT_ENABLED=true`, `LLM_SELECTION_ENABLED=true` | turn on PDF screening, the PDF MCP agent and the browser LLM fallback |
 | `WORKFLOW_CONSUMER_ENABLED=true` | orchestrator starts consuming `change.normalized` |
 | `LLM_INPUT_COST_PER_1K_TOKENS`, `LLM_OUTPUT_COST_PER_1K_TOKENS` | optional, for cost metrics |
 
-Knowledge: until the MongoDB MCP adapter exists, the orchestrator uses `infrastructure/knowledge/example-context.json` (example technologies/parameters). Edit it with your department's real terms to test relevance meaningfully.
+Knowledge: the orchestrator uses the department interest profile `infrastructure/knowledge/department-profile.json` (DRAFT: radio equipment, non-radio equipment, product certification; synonyms in EN/ES/FR/MS). Review it; after editing, re-evaluate stored changes with `uv run --env-file .env python scripts/reprocess.py --account <id>` (ADR 0016).
 
 ## 2. Start everything
 
@@ -115,9 +116,11 @@ docker compose exec ingestion python -m ingestion.accounts list
 docker compose logs -f ingestion     # polling every POLL_INTERVAL_SECONDS
 ```
 
-New checks become changes → `change.normalized` → the same pipeline. Get change ids from the logs (`change_id`) or Mongo `changes`, then use the trace API.
+New checks become changes (with PageCrawl details: before/after image, element text before/after, Markdown diff, AI summary, priority) → `change.normalized` → the same pipeline. Backfill details of older changes: `docker compose exec ingestion python -m ingestion.enrich`. Get change ids from the logs (`change_id`) or Mongo `changes`, then use the trace API.
 
 ## 8. Observability
+
+- **Dashboard: http://localhost:8501** — overview, evaluations, per-change trace (diff, classification evidence, screenshots, MCP calls, documents and findings), ingestion, browser, documents, metrics, alerts and queues. Select any row to open its trace. The trace shows **each graph node** and, inside it, **every LLM call with the exact prompt and the raw response** (ADR 0015); the «LLM» page lists all interactions.
 
 - Prometheus: http://localhost:9090 (Alerts tab; try `ri_orchestrator_workflow_runs_total`, `ri_llm_tokens_total`, `ri_llm_cost_total`, `ri_browser_mcp_calls_total`).
 - RabbitMQ: http://localhost:15672 (queue `orchestrator.change.normalized` and its `.dlq`).

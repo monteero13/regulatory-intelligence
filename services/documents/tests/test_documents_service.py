@@ -177,3 +177,12 @@ def test_document_size_is_observed(tmp_path: Path) -> None:
     service, _, _ = _service(tmp_path, RELEVANT_PDF, Verdict(True, "ok", [FINDING]))
     _screen(service)
     assert REGISTRY.get_sample_value("ri_documents_document_bytes_count") == before + 1
+
+
+def test_undecided_screenings_are_not_reused(tmp_path: Path) -> None:
+    service, repo, screener = _service(tmp_path, RELEVANT_PDF, Verdict(None, "unsure", []))
+    first = _screen(service, "e1")
+    _screen(service, "e2")
+    assert first.relevant is None and not first.reused
+    assert screener is not None and len(screener.calls) == 2  # retried, not reused
+    assert repo.screenings == {}

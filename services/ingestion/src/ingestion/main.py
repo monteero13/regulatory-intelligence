@@ -11,6 +11,7 @@ from pymongo import AsyncMongoClient
 
 from common.app import create_app
 from common.checks import mongo_check, rabbitmq_check
+from common.storage import ArtifactStore
 from ingestion.accounts import AccountStore, PageCrawlAccount
 from ingestion.pagecrawl import PageCrawlClient
 from ingestion.publisher import OutboxRelay, declare_exchange
@@ -55,6 +56,7 @@ def build_app(settings: IngestionSettings | None = None) -> FastAPI:
                 client_for,
                 history_take=settings.pagecrawl_history_take,
                 max_diff_chars=settings.max_diff_chars,
+                store=ArtifactStore(settings.artifacts_dir) if settings.artifacts_dir else None,
             )
             tasks = [
                 asyncio.create_task(worker.run(settings.poll_interval_seconds), name="polling"),

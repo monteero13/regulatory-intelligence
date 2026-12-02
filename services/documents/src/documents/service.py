@@ -159,6 +159,11 @@ class ScreeningService:
             method="agent" if use_agent else "fast",
             **identity,
         )
-        await self._repo.save_screening(screening_id, result)
-        await self._repo.link(request, sha256, screening_id)
+        # Only decided verdicts are reused: an undecided one must be retried next time
+        # (configuration, prompt or model may have improved).
+        if result.relevant is not None:
+            await self._repo.save_screening(screening_id, result)
+            await self._repo.link(request, sha256, screening_id)
+        else:
+            await self._repo.link(request, sha256, None)
         return result

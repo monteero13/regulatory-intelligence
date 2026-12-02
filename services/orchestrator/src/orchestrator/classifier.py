@@ -6,7 +6,6 @@ verbatim evidence from the input become PENDING_REVIEW.
 
 import asyncio
 import logging
-import re
 from collections.abc import Sequence
 from typing import Any, Literal, Protocol
 
@@ -14,6 +13,8 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage
 from pydantic import BaseModel, Field, ValidationError
 
+from common.llm_audit import llm_purpose
+from common.text import normalize_for_match
 from contracts import ClassificationStatus
 from orchestrator.domain import (
     ChangeInput,
@@ -73,7 +74,8 @@ class RelevanceClassifier:
         for attempt in range(1, self._max_attempts + 1):
             try:
                 async with asyncio.timeout(self._timeout):
-                    raw = await self._model.ainvoke(messages)
+                    with llm_purpose("classify_relevance", PROMPT_VERSION):
+                        raw = await self._model.ainvoke(messages)
                 output = (
                     raw
                     if isinstance(raw, LLMClassification)
@@ -151,4 +153,4 @@ class RelevanceClassifier:
 
 
 def _normalize(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip().casefold()
+    return normalize_for_match(text)

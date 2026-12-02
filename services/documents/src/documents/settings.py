@@ -27,6 +27,9 @@ class DocumentsSettings(BaseServiceSettings):
     pdf_mcp_url: str = "http://pdf-mcp:8000/mcp"
     pdf_agent_max_tool_calls: int = Field(default=8, ge=1, le=20)
     pdf_agent_timeout_seconds: float = Field(default=120, gt=0, le=600)
+    # Characters of each tool result fed back to the model. Keep
+    # max_tool_calls x this well below the model's context (e.g. 1500 for an 8K local model).
+    pdf_agent_max_result_chars: int = Field(default=6_000, ge=500, le=20_000)
 
     @model_validator(mode="after")
     def _agent_needs_llm(self) -> "DocumentsSettings":

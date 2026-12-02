@@ -2,7 +2,6 @@
 
 import asyncio
 import logging
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -11,6 +10,8 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, Field, ValidationError
 
+from common.llm_audit import llm_purpose
+from common.text import normalize_for_match
 from contracts.screening import Finding, FindingKind
 from documents.extraction import Chunk
 
@@ -58,7 +59,7 @@ class Verdict:
 
 
 def _normalize(text: str) -> str:
-    return re.sub(r"\s+", " ", text).strip().casefold()
+    return normalize_for_match(text)
 
 
 def _neutralize(text: str) -> str:
@@ -81,7 +82,8 @@ class DocumentScreener:
         for attempt in range(1, self._max_attempts + 1):
             try:
                 async with asyncio.timeout(self._timeout):
-                    raw = await self._model.ainvoke(messages)
+                    with llm_purpose("screen_document", PROMPT_VERSION):
+                        raw = await self._model.ainvoke(messages)
                 output = raw if isinstance(raw, LLMScreening) else LLMScreening.model_validate(raw)
             except (TimeoutError, ValidationError) as exc:
                 last_error = f"{type(exc).__name__}: {exc}"[:500]

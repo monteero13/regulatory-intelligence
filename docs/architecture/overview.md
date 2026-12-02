@@ -38,6 +38,10 @@ Communication choices: [ADR 0002](../decisions/0002-service-communication.md). E
 
 `pdf-mcp` (same image as documents) exposes the `regulatory-pdf` MCP server at `http://localhost:8005/mcp`: open a PDF by URL and query it in bounded pieces (info, outline, search, page text, page image). The documents service uses it through a bounded agent when the fast screening path cannot decide; Claude Code can use it via `.mcp.json`. See [ADR 0013](../decisions/0013-pdf-mcp-and-screening-agent.md).
 
+## Monitoring dashboard
+
+`dashboard` (Streamlit, read-only) at `http://localhost:8501` aggregates MongoDB, the trace API, Prometheus, RabbitMQ and service readiness. See [ADR 0014](../decisions/0014-monitoring-dashboard.md).
+
 ## Traceability
 
 `correlation_id` = `change_id` and `execution_id` = UUIDv5(`change_id`) across every service. `GET /v1/traces/{change_id}` on the orchestrator returns the change, events, execution attempts, assessment, investigations (with MCP call metadata and tool versions) and screened documents. See [ADR 0011](../decisions/0011-traceability.md).

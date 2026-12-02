@@ -7,7 +7,8 @@ COPY . .
 RUN uv sync --frozen --no-dev --no-default-groups --no-editable --package ingestion
 
 FROM python:3.13-slim-bookworm
-RUN useradd --system --uid 10001 app
+RUN useradd --system --uid 10001 app \
+    && mkdir -p /data/artifacts && chown app /data/artifacts
 COPY --from=build /app/.venv /app/.venv
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
 USER app

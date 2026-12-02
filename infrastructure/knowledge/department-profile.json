@@ -1,0 +1,54 @@
+{
+  "items": [
+    {
+      "kind": "OTHER",
+      "reference": "profile:scope",
+      "content": "DRAFT department profile (review it). Scope: regulatory requirements to place products on the market: radio equipment, non-radio electrical/electronic and telecom equipment, and their certification (type approval, conformity assessment, labelling, registration)."
+    },
+    {
+      "kind": "OTHER",
+      "reference": "profile:relevant-when",
+      "content": "Relevant when a change creates, amends or repeals product requirements: technical standards/specifications, type-approval or certification procedures, labelling/marking, registration/import rules, fees, effective dates or transition periods."
+    },
+    {
+      "kind": "OTHER",
+      "reference": "profile:not-relevant-when",
+      "content": "Not relevant: corporate or industry news, newsletters, events/webinars, operator licensing or spectrum auctions, tenders, staff or office notices, consumer complaints, unless they change product requirements."
+    },
+
+    {"kind": "TECHNOLOGY", "reference": "tech:radio-equipment", "content": "radio equipment / radiocommunication equipment / wireless device / equipo radioeléctrico / équipement radioélectrique / peralatan radio"},
+    {"kind": "TECHNOLOGY", "reference": "tech:srd", "content": "short range device / SRD / dispositivo de corto alcance / appareil à courte portée / peranti jarak dekat"},
+    {"kind": "TECHNOLOGY", "reference": "tech:wlan", "content": "Wi-Fi / WLAN / RLAN / 2.4 GHz / 5 GHz / 6 GHz"},
+    {"kind": "TECHNOLOGY", "reference": "tech:bluetooth", "content": "Bluetooth / Bluetooth Low Energy"},
+    {"kind": "TECHNOLOGY", "reference": "tech:cellular", "content": "cellular / mobile phone / 4G / LTE / 5G / IMT / telefon bimbit"},
+    {"kind": "TECHNOLOGY", "reference": "tech:rfid-nfc", "content": "RFID / NFC"},
+    {"kind": "TECHNOLOGY", "reference": "tech:uwb", "content": "UWB / ultra-wideband"},
+    {"kind": "TECHNOLOGY", "reference": "tech:satellite", "content": "satellite terminal / mobile-satellite service / MSS / VSAT"},
+    {"kind": "TECHNOLOGY", "reference": "tech:iot", "content": "IoT / LPWAN / LoRa / NB-IoT"},
+    {"kind": "TECHNOLOGY", "reference": "tech:wpt", "content": "wireless charger / wireless power transfer / WPT"},
+    {"kind": "TECHNOLOGY", "reference": "tech:non-radio", "content": "non-radio equipment / wired terminal equipment / equipo no radio / équipement non radio / peralatan bukan radio"},
+    {"kind": "TECHNOLOGY", "reference": "tech:ict", "content": "ICT equipment / IT equipment / multimedia equipment / audio/video equipment"},
+    {"kind": "TECHNOLOGY", "reference": "tech:power", "content": "power supply / adapter / charger / battery / fuente de alimentación / bekalan kuasa"},
+
+    {"kind": "PARAMETER", "reference": "param:type-approval", "content": "type approval / homologation / homologación / homologation / kelulusan jenis"},
+    {"kind": "PARAMETER", "reference": "param:certification", "content": "certification / certificate of conformity / conformity assessment / certificación / certificat de conformité / pensijilan"},
+    {"kind": "PARAMETER", "reference": "param:standard", "content": "technical standard / technical specification / technical code / norma técnica / norme technique / standard teknikal"},
+    {"kind": "PARAMETER", "reference": "param:frequency", "content": "frequency band / spectrum allocation / banda de frecuencias / bande de fréquences / jalur frekuensi"},
+    {"kind": "PARAMETER", "reference": "param:power", "content": "transmit power / EIRP / output power limit / potencia máxima / puissance d'émission"},
+    {"kind": "PARAMETER", "reference": "param:rf-exposure", "content": "SAR / specific absorption rate / RF exposure / EMF"},
+    {"kind": "PARAMETER", "reference": "param:emc", "content": "EMC / electromagnetic compatibility / compatibilidad electromagnética / compatibilité électromagnétique"},
+    {"kind": "PARAMETER", "reference": "param:safety", "content": "electrical safety / seguridad eléctrica / sécurité électrique / keselamatan elektrik"},
+    {"kind": "PARAMETER", "reference": "param:labelling", "content": "labelling / marking / label requirement / etiquetado / étiquetage / pelabelan / RCM mark"},
+    {"kind": "PARAMETER", "reference": "param:registration", "content": "registration / import permit / certificate of approval / special approval / pendaftaran"},
+    {"kind": "PARAMETER", "reference": "param:dates", "content": "effective date / transition period / deadline / fecha de entrada en vigor / date d'entrée en vigueur / tarikh kuat kuasa"},
+    {"kind": "PARAMETER", "reference": "param:fees", "content": "approval fee / certification fee / tasa / redevance / fi"},
+    {"kind": "PARAMETER", "reference": "param:testing", "content": "test report / accredited laboratory / test lab recognition / informe de ensayo / laporan ujian"},
+
+    {"kind": "HISTORICAL_RELEVANT", "reference": "example:relevant-1", "content": "Example (relevant): regulator publishes an amended technical code for short range devices with new power limits."},
+    {"kind": "HISTORICAL_RELEVANT", "reference": "example:relevant-2", "content": "Example (relevant): new labelling requirements for certified communications equipment take effect on a given date."},
+    {"kind": "HISTORICAL_RELEVANT", "reference": "example:relevant-3", "content": "Example (relevant): change to the type-approval procedure, required test reports or approval fees."},
+    {"kind": "HISTORICAL_IRRELEVANT", "reference": "example:irrelevant-1", "content": "Example (not relevant): industry newsletter, event invitation or webinar without new product requirements."},
+    {"kind": "HISTORICAL_IRRELEVANT", "reference": "example:irrelevant-2", "content": "Example (not relevant): spectrum auction results or operator licence news that do not change equipment requirements."},
+    {"kind": "HISTORICAL_IRRELEVANT", "reference": "example:irrelevant-3", "content": "Example (not relevant): office closures, staff appointments, tenders or consumer complaint statistics."}
+  ]
+}

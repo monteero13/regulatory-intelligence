@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import Field, HttpUrl, SecretStr
 
 from common.settings import BaseServiceSettings
@@ -8,6 +10,8 @@ class IngestionSettings(BaseServiceSettings):
     mongodb_uri: SecretStr
     mongodb_database: str = "ri_business"
     rabbitmq_url: SecretStr
+    # Artifact storage for PageCrawl images (ADR 0016); unset -> changes stored without details.
+    artifacts_dir: Path | None = None
 
     pagecrawl_base_url: HttpUrl
     pagecrawl_token_encryption_key: SecretStr

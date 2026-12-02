@@ -11,6 +11,7 @@ from langchain_core.outputs import ChatGeneration, LLMResult
 from pydantic import Field, HttpUrl, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from common.llm_audit import LLMAudit, Recorder
 from common.metrics import LLM_CALLS, LLM_COST, LLM_SECONDS, LLM_TOKENS
 
 AZURE_OPENAI = "azure_openai"
@@ -102,13 +103,19 @@ class UsageMetrics(BaseCallbackHandler):
             LLM_SECONDS.labels(self._model).observe(time.monotonic() - started)
 
 
-def build_chat_model(settings: LLMSettings) -> BaseChatModel:
+def build_chat_model(
+    settings: LLMSettings, *, service: str = "unknown", audit_recorder: Recorder | None = None
+) -> BaseChatModel:
+    """`audit_recorder` stores every prompt/response (ADR 0015); omitted -> metrics only."""
     usage = UsageMetrics(
         settings.model_identifier,
         settings.input_cost_per_1k_tokens,
         settings.output_cost_per_1k_tokens,
     )
-    kwargs: dict[str, Any] = {"temperature": 0, "callbacks": [usage]}
+    callbacks: list[BaseCallbackHandler] = [usage]
+    if audit_recorder is not None:
+        callbacks.append(LLMAudit(service, settings.model_identifier, audit_recorder))
+    kwargs: dict[str, Any] = {"temperature": 0, "callbacks": callbacks}
     if settings.api_key is not None:
         kwargs["api_key"] = settings.api_key.get_secret_value()
     if settings.provider == AZURE_OPENAI:

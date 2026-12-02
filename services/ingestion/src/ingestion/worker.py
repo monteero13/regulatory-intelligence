@@ -7,8 +7,10 @@ from typing import Protocol
 from uuid import UUID
 
 from common.log import trace_context
+from common.storage import ArtifactStore
 from contracts import ChangeNormalizedV1, EventEnvelope
 from ingestion.accounts import PageCrawlAccount
+from ingestion.enrich import collect_details
 from ingestion.metrics import CHANGES_STORED, POLL_FAILURES
 from ingestion.normalize import DetectedChange, change_id_for, is_change, normalize, to_event
 from ingestion.pagecrawl import PageCrawlClient, PageCrawlPage
@@ -37,12 +39,15 @@ class PollingWorker:
         *,
         history_take: int,
         max_diff_chars: int,
+        store: ArtifactStore | None = None,
     ) -> None:
+        """`store`: where PageCrawl images go (ADR 0016); None -> changes without details."""
         self._accounts = accounts
         self._changes = changes
         self._client_for = client_for
         self._take = history_take
         self._max_diff_chars = max_diff_chars
+        self._store = store
 
     async def poll_once(self) -> int:
         """Number of new changes stored. A failing account or page never stops the rest."""
@@ -71,15 +76,25 @@ class PollingWorker:
         self, account_id: str, client: PageCrawlClient, page: PageCrawlPage
     ) -> int:
         history = await client.get_history(page.id, take=self._take)
+        checks = history.checks  # newest first
         stored = 0
-        for check in reversed(history.checks):  # oldest first, so outbox order follows PageCrawl
+        for index in reversed(range(len(checks))):  # oldest first: outbox order follows PageCrawl
+            check = checks[index]
             if not is_change(check):
                 continue
             change_id = change_id_for(account_id, page.id, check.id)
             if await self._changes.exists(change_id):
                 continue
             diff = await client.get_diff_patch(page.id, check.id)
-            change = normalize(account_id, page, check, diff, max_diff_chars=self._max_diff_chars)
+            details = None
+            if self._store is not None:
+                previous = checks[index + 1] if index + 1 < len(checks) else None
+                details = await collect_details(
+                    client, self._store, str(change_id), history, check, previous
+                )
+            change = normalize(
+                account_id, page, check, diff, max_diff_chars=self._max_diff_chars, details=details
+            )
             with trace_context(change_id=str(change.change_id)):
                 if await self._changes.save_with_event(change, to_event(change)):
                     stored += 1

@@ -1,6 +1,7 @@
 """PageCrawl check -> DetectedChange. Pure functions: no I/O, no classification."""
 
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4, uuid5
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
@@ -33,6 +34,8 @@ class DetectedChange(BaseModel):
     pagecrawl_check_id: int
     pagecrawl_status: str
     pagecrawl_priority_score: str | None
+    # Everything else PageCrawl knows about the change (ADR 0016).
+    pagecrawl_details: dict[str, Any] | None = None
 
 
 def to_event(change: DetectedChange) -> EventEnvelope[ChangeNormalizedV1]:
@@ -71,6 +74,7 @@ def normalize(
     *,
     max_diff_chars: int,
     now: datetime | None = None,
+    details: dict[str, Any] | None = None,
 ) -> DetectedChange:
     truncated = diff is not None and len(diff) > max_diff_chars
     return DetectedChange(
@@ -87,4 +91,5 @@ def normalize(
         pagecrawl_check_id=check.id,
         pagecrawl_status=check.status,
         pagecrawl_priority_score=check.priority_score,
+        pagecrawl_details=details,
     )

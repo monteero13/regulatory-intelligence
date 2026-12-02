@@ -54,13 +54,14 @@ def _post(url: str) -> ScreeningResponse:
 
 
 def test_service_downloads_and_extracts_fixture_pdf() -> None:
-    # LLM screening is disabled in the dev stack: the document is still validated and stored.
+    # Works with LLM screening on (any LLM) or off: the document is always validated and stored.
     result = _post("http://fixture-site/docs/amendment-2026-14.pdf")
     assert result.document_sha256 and result.page_count == 2
     assert result.storage_ref == f"artifact://documents/{result.document_sha256}/document.pdf"
-    assert result.status is ScreeningStatus.FAILED
-    assert result.relevant is None
-    assert result.error == "LLM screening not configured"
+    if result.status is ScreeningStatus.FAILED:
+        assert result.relevant is None and result.error == "LLM screening not configured"
+    else:
+        assert result.status is ScreeningStatus.SCREENED and result.method == "fast"
 
 
 @pytest.mark.parametrize(

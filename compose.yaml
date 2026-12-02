@@ -64,6 +64,8 @@ services:
       PAGECRAWL_BASE_URL: ${PAGECRAWL_BASE_URL:?}
       PAGECRAWL_TOKEN_ENCRYPTION_KEY: ${PAGECRAWL_TOKEN_ENCRYPTION_KEY:?}
       POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-300}
+      ARTIFACTS_DIR: /data/artifacts
+    volumes: [artifacts-data:/data/artifacts]
     ports: ["127.0.0.1:8001:8000"]
     restart: unless-stopped
     depends_on:
@@ -81,7 +83,7 @@ services:
       BROWSER_URL: http://browser:8000
       DOCUMENTS_URL: http://documents:8000
       KNOWLEDGE_PROVIDER: ${KNOWLEDGE_PROVIDER:-static}
-      KNOWLEDGE_STATIC_PATH: /config/knowledge/example-context.json
+      KNOWLEDGE_STATIC_PATH: ${KNOWLEDGE_STATIC_PATH:-/config/knowledge/department-profile.json}
       LLM_PROVIDER: ${LLM_PROVIDER:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
@@ -89,6 +91,7 @@ services:
       LLM_API_VERSION: ${LLM_API_VERSION:-}
       LLM_DEPLOYMENT: ${LLM_DEPLOYMENT:-}
     volumes: ["./infrastructure/knowledge:/config/knowledge:ro"]
+    extra_hosts: ["host.docker.internal:host-gateway"]  # host-local LLM (Ollama)
     ports: ["127.0.0.1:8002:8000"]
     restart: unless-stopped
     depends_on:
@@ -128,6 +131,7 @@ services:
       LLM_API_VERSION: ${LLM_API_VERSION:-}
       LLM_DEPLOYMENT: ${LLM_DEPLOYMENT:-}
     ports: ["127.0.0.1:8003:8000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]  # host-local LLM (Ollama)
     volumes: [artifacts-data:/data/artifacts]
     restart: unless-stopped
     depends_on:
@@ -160,6 +164,21 @@ services:
     ports: ["127.0.0.1:9090:9090"]
     restart: unless-stopped
 
+  # Read-only monitoring UI (Streamlit, ADR 0014): http://localhost:8501
+  dashboard:
+    build: { context: ., dockerfile: services/dashboard/Dockerfile }
+    environment:
+      <<: *app-env
+      MONGODB_URI: *mongodb-uri
+      ARTIFACTS_DIR: /data/artifacts
+      RABBITMQ_USER: ${RABBITMQ_USER:?}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?}
+    volumes: ["artifacts-data:/data/artifacts:ro"]
+    ports: ["127.0.0.1:8501:8501"]
+    restart: unless-stopped
+    depends_on:
+      mongodb: { condition: service_healthy }
+
   # Fixture regulatory site for integration/e2e tests: docker compose --profile test up -d
   fixture-site:
     image: nginx:1.27-alpine
@@ -176,6 +195,7 @@ services:
       ALLOWED_PRIVATE_HOSTS: ${ALLOWED_PRIVATE_HOSTS:-fixture-site}
       LLM_SCREENING_ENABLED: ${LLM_SCREENING_ENABLED:-false}
       PDF_AGENT_ENABLED: ${PDF_AGENT_ENABLED:-false}
+      PDF_AGENT_MAX_RESULT_CHARS: ${PDF_AGENT_MAX_RESULT_CHARS:-6000}
       PDF_MCP_URL: http://pdf-mcp:8000/mcp
       LLM_PROVIDER: ${LLM_PROVIDER:-}
       LLM_MODEL: ${LLM_MODEL:-}
@@ -184,6 +204,7 @@ services:
       LLM_API_VERSION: ${LLM_API_VERSION:-}
       LLM_DEPLOYMENT: ${LLM_DEPLOYMENT:-}
     ports: ["127.0.0.1:8004:8000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]  # host-local LLM (Ollama)
     restart: unless-stopped
     volumes: [artifacts-data:/data/artifacts]
     depends_on:
