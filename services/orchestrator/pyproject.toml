@@ -10,6 +10,9 @@ dependencies = [
     "langchain>=1.5",
     # LangChain integration for the confirmed provider, Azure OpenAI (AzureChatOpenAI).
     "langchain-openai>=1.0",
+    # Workflow orchestration (ADR 0008) and its PostgreSQL checkpointer.
+    "langgraph>=1.0",
+    "langgraph-checkpoint-postgres>=3.0",
     # Official MCP client SDK: HTTP transport to the knowledge MCP server (ADR 0007).
     "mcp>=2.3",
 ]

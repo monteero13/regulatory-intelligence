@@ -1,4 +1,7 @@
-from pydantic import SecretStr
+from pathlib import Path
+from typing import Literal, Self
+
+from pydantic import Field, SecretStr, model_validator
 
 from common.settings import BaseServiceSettings
 
@@ -6,5 +9,29 @@ from common.settings import BaseServiceSettings
 class OrchestratorSettings(BaseServiceSettings):
     service_name: str = "orchestrator"
     mongodb_uri: SecretStr
+    mongodb_database: str = "ri_business"
     postgres_dsn: SecretStr
     rabbitmq_url: SecretStr
+
+    # Topology is always declared; consumption only starts when explicitly enabled (ADR 0008).
+    workflow_consumer_enabled: bool = False
+    consumer_prefetch: int = Field(default=1, ge=1, le=16)
+    delivery_limit: int = Field(default=5, ge=1, le=20)
+    message_max_attempts: int = Field(default=3, ge=1, le=10)
+    message_retry_delay_seconds: float = Field(default=10, ge=0, le=600)
+    node_timeout_seconds: float = Field(default=120, gt=0, le=1_800)
+    node_max_attempts: int = Field(default=3, ge=1, le=5)
+
+    # "mcp" is reserved for the MongoDB MCP adapter (pending the real server's contract).
+    knowledge_provider: Literal["static", "mcp"] = "static"
+    knowledge_static_path: Path | None = None
+
+    @model_validator(mode="after")
+    def _knowledge_config(self) -> Self:
+        if not self.workflow_consumer_enabled:
+            return self
+        if self.knowledge_provider == "mcp":
+            raise ValueError("KNOWLEDGE_PROVIDER=mcp is not implemented yet (ADR 0007)")
+        if self.knowledge_static_path is None:
+            raise ValueError("KNOWLEDGE_STATIC_PATH is required with KNOWLEDGE_PROVIDER=static")
+        return self

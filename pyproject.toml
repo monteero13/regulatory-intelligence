@@ -48,9 +48,12 @@ python_version = "3.13"
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["services", "packages", "tests"]
+mypy_path = "services/orchestrator/tests"
 
 [tool.pytest.ini_options]
 testpaths = ["packages", "services", "tests"]
+# Shared test doubles (unique module names; see README).
+pythonpath = ["services/orchestrator/tests"]
 addopts = [
     "--import-mode=importlib",
     "-m",

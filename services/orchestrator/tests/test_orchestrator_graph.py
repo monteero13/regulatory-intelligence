@@ -1,0 +1,159 @@
+"""Workflow scenarios end to end with fakes (CLAUDE.md §9) and an in-memory checkpointer."""
+
+import asyncio
+from typing import Any
+
+from langgraph.checkpoint.memory import InMemorySaver
+from orchestrator_fakes import (
+    NOISE_DIFF,
+    FakeAssessments,
+    FakeChanges,
+    FakeClassifier,
+    FakeInvestigator,
+    FakeKnowledge,
+    FakeScreener,
+    change,
+    classification,
+    nodes,
+)
+
+from contracts import ClassificationStatus as S
+from orchestrator.domain import NextAction
+from orchestrator.graph import build_graph
+from orchestrator.nodes import WorkflowNodes
+from orchestrator.ports import InvestigationResult
+from orchestrator.runner import RunOutcome, WorkflowRunner
+from orchestrator.state import WorkflowStatus, execution_id_for
+
+
+def _run(workflow_nodes: WorkflowNodes, change_id: str = "chg-1") -> RunOutcome:
+    graph = build_graph(workflow_nodes, InMemorySaver(), node_timeout_seconds=5, max_attempts=2)
+    return asyncio.run(WorkflowRunner(graph).run(change_id, "ana", "corr-1"))
+
+
+def _assessment(store: FakeAssessments, change_id: str = "chg-1") -> dict[str, Any]:
+    return store.saved[execution_id_for(change_id)]
+
+
+def test_technical_noise_skips_knowledge_and_llm() -> None:
+    store, knowledge = FakeAssessments(), FakeKnowledge()
+    classifier = FakeClassifier(classification(S.RELEVANT))
+    _run(
+        nodes(
+            changes=FakeChanges(change(NOISE_DIFF)),
+            knowledge=knowledge,
+            classifier=classifier,
+            assessments=store,
+        )
+    )
+    result = _assessment(store)
+    assert result["final_result"]["status"] == S.TECHNICAL_NOISE
+    assert result["workflow_status"] == WorkflowStatus.COMPLETED
+    assert knowledge.calls == 0 and classifier.calls == 0
+
+
+def test_not_relevant_change() -> None:
+    store = FakeAssessments()
+    _run(nodes(classifier=FakeClassifier(classification(S.NOT_RELEVANT)), assessments=store))
+    assert _assessment(store)["final_result"]["status"] == S.NOT_RELEVANT
+
+
+def test_relevant_change_records_traceability() -> None:
+    store = FakeAssessments()
+    _run(nodes(assessments=store))
+    result = _assessment(store)
+    assert result["final_result"]["status"] == S.RELEVANT
+    assert result["classifier"] == "fake:model"
+    assert result["prompt_version"] == "classify_relevance/v1"
+    assert result["execution_id"] == execution_id_for("chg-1")
+
+
+def test_ambiguous_with_browser_unavailable_is_pending_review() -> None:
+    store = FakeAssessments()
+    _run(
+        nodes(
+            classifier=FakeClassifier(classification(S.AMBIGUOUS, NextAction.INVESTIGATE)),
+            investigator=FakeInvestigator(None),
+            assessments=store,
+        )
+    )
+    result = _assessment(store)
+    assert result["final_result"]["status"] == S.PENDING_REVIEW
+    assert result["workflow_status"] == WorkflowStatus.PENDING_REVIEW
+    assert result["errors"][0]["node"] == "investigate_change"
+
+
+def test_ambiguous_investigation_with_relevant_document() -> None:
+    store = FakeAssessments()
+    investigation = InvestigationResult(
+        status="COMPLETED", document_refs=["doc://a", "doc://a", "doc://b"]
+    )
+    _run(
+        nodes(
+            classifier=FakeClassifier(classification(S.AMBIGUOUS, NextAction.INVESTIGATE)),
+            investigator=FakeInvestigator(investigation),
+            screener=FakeScreener({"doc://a": False, "doc://b": True}),
+            assessments=store,
+        )
+    )
+    result = _assessment(store)
+    assert result["final_result"]["status"] == S.RELEVANT
+    assert [d["document_ref"] for d in result["final_result"]["document_results"]] == [
+        "doc://a",
+        "doc://b",
+    ]
+
+
+def test_failed_document_does_not_stop_others_and_needs_review() -> None:
+    store = FakeAssessments()
+    investigation = InvestigationResult(status="COMPLETED", document_refs=["doc://a", "doc://b"])
+    _run(
+        nodes(
+            classifier=FakeClassifier(classification(S.RELEVANT, NextAction.SCREEN_DOCUMENTS)),
+            investigator=FakeInvestigator(investigation),
+            screener=FakeScreener({"doc://a": None, "doc://b": False}),
+            assessments=store,
+        )
+    )
+    result = _assessment(store)
+    assert len(result["final_result"]["document_results"]) == 2
+    assert result["final_result"]["status"] == S.PENDING_REVIEW
+
+
+def test_knowledge_unavailable_is_recoverable_error_not_irrelevance() -> None:
+    store = FakeAssessments()
+    classifier = FakeClassifier(classification(S.NOT_RELEVANT))
+    _run(nodes(knowledge=FakeKnowledge(fail=True), classifier=classifier, assessments=store))
+    result = _assessment(store)
+    assert result["final_result"]["status"] == S.ERROR
+    assert result["workflow_status"] == WorkflowStatus.FAILED
+    assert result["final_result"]["classification"]["recommended_next_action"] == "RETRY"
+    assert classifier.calls == 0
+
+
+def test_missing_change_is_error() -> None:
+    store = FakeAssessments()
+    _run(nodes(changes=FakeChanges(), assessments=store))
+    assert _assessment(store)["final_result"]["status"] == S.ERROR
+
+
+def test_duplicate_execution_is_skipped() -> None:
+    store, classifier = FakeAssessments(), FakeClassifier(classification(S.RELEVANT))
+    workflow_nodes = nodes(classifier=classifier, assessments=store)
+    graph = build_graph(workflow_nodes, InMemorySaver(), node_timeout_seconds=5, max_attempts=2)
+    runner = WorkflowRunner(graph)
+    assert asyncio.run(runner.run("chg-1", "ana", "c")) == RunOutcome.COMPLETED
+    assert asyncio.run(runner.run("chg-1", "ana", "c")) == RunOutcome.DUPLICATE
+    assert classifier.calls == 1
+
+
+def test_large_diff_never_enters_state() -> None:
+    store = FakeAssessments()
+    big = "@@ -1 +1 @@\n+" + "Regulation text " * 5_000 + "\n"
+    workflow_nodes = nodes(changes=FakeChanges(change(big)), assessments=store)
+    graph = build_graph(workflow_nodes, InMemorySaver(), node_timeout_seconds=5, max_attempts=2)
+    asyncio.run(WorkflowRunner(graph).run("chg-1", "ana", "c"))
+    state = asyncio.run(
+        graph.aget_state({"configurable": {"thread_id": execution_id_for("chg-1")}})
+    )
+    assert "Regulation text Regulation text" not in str(state.values)
