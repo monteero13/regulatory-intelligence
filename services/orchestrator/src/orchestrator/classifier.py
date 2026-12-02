@@ -24,7 +24,12 @@ from orchestrator.domain import (
     NextAction,
     RegulatoryContext,
 )
-from orchestrator.prompts.classify_relevance import PROMPT_VERSION, build_messages
+from orchestrator.prompts.classify_relevance import (
+    PROMPT_VERSION,
+    REASSESS_PROMPT_VERSION,
+    build_messages,
+    build_reassessment_messages,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -69,12 +74,41 @@ class RelevanceClassifier:
     async def classify(
         self, change: ChangeInput, context: RegulatoryContext
     ) -> ClassificationResult:
+        """Initial classification from the detected change only."""
         messages = build_messages(change, context, self._max_diff_chars)
+        return await self._run(messages, "classify_relevance", PROMPT_VERSION, change, context, [])
+
+    async def reassess(
+        self,
+        change: ChangeInput,
+        context: RegulatoryContext,
+        initial: ClassificationResult,
+        evidence: list[tuple[str, str]],
+    ) -> ClassificationResult:
+        """Final classification with the investigated detail view and screened documents.
+        `evidence`: (label, text) pairs; quotes may come from them too."""
+        messages = build_reassessment_messages(
+            change, context, initial, evidence, self._max_diff_chars
+        )
+        texts = [text for _, text in evidence]
+        return await self._run(
+            messages, "reassess_with_evidence", REASSESS_PROMPT_VERSION, change, context, texts
+        )
+
+    async def _run(
+        self,
+        messages: Sequence[BaseMessage],
+        purpose: str,
+        prompt_version: str,
+        change: ChangeInput,
+        context: RegulatoryContext,
+        extra_corpus: list[str],
+    ) -> ClassificationResult:
         last_error = ""
         for attempt in range(1, self._max_attempts + 1):
             try:
                 async with asyncio.timeout(self._timeout):
-                    with llm_purpose("classify_relevance", PROMPT_VERSION):
+                    with llm_purpose(purpose, prompt_version):
                         raw = await self._model.ainvoke(messages)
                 output = (
                     raw
@@ -88,16 +122,24 @@ class RelevanceClassifier:
                 last_error = f"{type(exc).__name__}: {exc}"[:500]
                 logger.exception("LLM call failed (attempt %d/%d)", attempt, self._max_attempts)
             else:
-                return self._verify(output, change, context)
-            logger.warning("Classification attempt %d failed: %s", attempt, last_error)
-        return self._error(last_error)
+                return self._verify(output, change, context, prompt_version, extra_corpus)
+            logger.warning("%s attempt %d failed: %s", purpose, attempt, last_error)
+        return self._error(last_error, prompt_version)
 
     def _verify(
-        self, output: LLMClassification, change: ChangeInput, context: RegulatoryContext
+        self,
+        output: LLMClassification,
+        change: ChangeInput,
+        context: RegulatoryContext,
+        prompt_version: str,
+        extra_corpus: list[str],
     ) -> ClassificationResult:
         problems = []
         corpus = _normalize(
-            " ".join([change.summary or "", change.diff or ""] + [i.content for i in context.items])
+            " ".join(
+                [change.summary or "", change.diff or "", *extra_corpus]
+                + [i.content for i in context.items]
+            )
         )
         if output.status != "AMBIGUOUS" and not output.evidence:
             problems.append("no evidence for a definitive status")
@@ -120,7 +162,7 @@ class RelevanceClassifier:
             "related_parameters": output.related_parameters,
             "confidence": output.confidence,
             "classifier": self._model_id,
-            "prompt_version": PROMPT_VERSION,
+            "prompt_version": prompt_version,
         }
         if problems:
             return ClassificationResult(
@@ -140,14 +182,14 @@ class RelevanceClassifier:
             }
         )
 
-    def _error(self, error: str) -> ClassificationResult:
+    def _error(self, error: str, prompt_version: str) -> ClassificationResult:
         return ClassificationResult(
             status=ClassificationStatus.ERROR,
             explanation="Classification failed for technical reasons; the change was not assessed.",
             confidence=Confidence.LOW,
             recommended_next_action=NextAction.RETRY,
             classifier=self._model_id,
-            prompt_version=PROMPT_VERSION,
+            prompt_version=prompt_version,
             error=error,
         )
 

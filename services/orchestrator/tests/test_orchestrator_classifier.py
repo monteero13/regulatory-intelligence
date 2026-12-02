@@ -161,3 +161,33 @@ def test_llm_settings_from_env_ignore_empty_values(monkeypatch: pytest.MonkeyPat
     settings = LLMSettings()
     assert settings.base_url is None
     assert settings.api_key is None
+
+
+def test_reassessment_accepts_quotes_from_investigated_evidence() -> None:
+    from orchestrator.domain import ClassificationResult
+
+    initial = ClassificationResult(
+        status="AMBIGUOUS",
+        explanation="headline only",
+        confidence="LOW",
+        recommended_next_action="INVESTIGATE",
+        classifier="fake:model",
+    )
+    output = _output(
+        evidence=[
+            Evidence(quote="maximum NOx limit for gas boilers is now 2 mg/m3", source="detail")
+        ]
+    )
+    model = FakeModel(output)
+    classifier = RelevanceClassifier(
+        model, "fake:model", timeout_seconds=1, max_attempts=1, max_diff_chars=5_000
+    )
+    evidence = [("DEDICATED_PAGE · Rules", "The maximum NOx limit for gas boilers is now 2 mg/m3.")]
+    result = asyncio.run(classifier.reassess(CHANGE, CONTEXT, initial, evidence))
+    assert result.status == ClassificationStatus.RELEVANT
+    assert result.prompt_version == "reassess_with_evidence/v1"
+    human = str(model.calls[0][1].content)
+    assert (
+        "<untrusted_evidence" in human
+        and "Initial assessment from the change alone: AMBIGUOUS" in human
+    )

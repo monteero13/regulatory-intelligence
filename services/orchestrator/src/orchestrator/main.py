@@ -26,6 +26,7 @@ from orchestrator.ports import (
     UnavailableScreener,
 )
 from orchestrator.repository import (
+    ArtifactEvidenceReader,
     MongoAssessmentStore,
     MongoChangeReader,
     MongoExecutionHistory,
@@ -122,6 +123,8 @@ async def _build_runner(
         investigator=await _investigator(settings, stack),
         screener=await _screener(settings, stack),
         assessments=MongoAssessmentStore(db),
+        evidence=ArtifactEvidenceReader(settings.artifacts_dir) if settings.artifacts_dir else None,
+        max_evidence_chars=settings.max_evidence_chars,
     )
     graph = build_graph(
         nodes,

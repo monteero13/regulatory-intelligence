@@ -28,6 +28,20 @@ class Classifier(Protocol):
         self, change: ChangeInput, context: RegulatoryContext
     ) -> ClassificationResult: ...
 
+    async def reassess(
+        self,
+        change: ChangeInput,
+        context: RegulatoryContext,
+        initial: ClassificationResult,
+        evidence: list[tuple[str, str]],
+    ) -> ClassificationResult: ...
+
+
+class EvidenceReader(Protocol):
+    """Reads investigated content (artifact references) for the reassessment."""
+
+    def read_text(self, ref: str) -> str | None: ...
+
 
 class Investigator(Protocol):
     async def investigate(self, request: InvestigationRequest) -> InvestigationResponse: ...

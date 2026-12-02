@@ -40,6 +40,9 @@ def test_every_executed_node_is_recorded_in_order() -> None:
         "filter_technical_noise",
         "retrieve_regulatory_context",
         "classify_relevance",
+        "investigate_change",
+        "discover_documents",
+        "reassess_with_evidence",
         "aggregate_findings",
         "persist_results",
     ]

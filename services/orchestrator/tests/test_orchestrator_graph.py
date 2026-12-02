@@ -108,7 +108,10 @@ def test_failed_document_does_not_stop_others_and_needs_review() -> None:
     found = investigation("https://x.gov/a.pdf", "https://x.gov/b.pdf")
     _run(
         nodes(
-            classifier=FakeClassifier(classification(S.RELEVANT, NextAction.SCREEN_DOCUMENTS)),
+            classifier=FakeClassifier(
+                classification(S.RELEVANT, NextAction.SCREEN_DOCUMENTS),
+                reassessed=classification(S.NOT_RELEVANT),
+            ),
             investigator=FakeInvestigator(found),
             screener=FakeScreener({"https://x.gov/a.pdf": "down", "https://x.gov/b.pdf": False}),
             assessments=store,
@@ -219,3 +222,88 @@ def test_screening_requests_carry_knowledge_terms_and_ids() -> None:
     assert request.parameters == ["NOx limit"]  # from FakeKnowledge context
     assert request.execution_id == execution_id_for("chg-1")
     assert request.change_id == "chg-1"
+
+
+class FakeEvidence:
+    def __init__(self, texts: dict[str, str]) -> None:
+        self.texts = texts
+
+    def read_text(self, ref: str) -> str | None:
+        return self.texts.get(ref)
+
+
+def _detail_investigation() -> InvestigationResponse:
+    return InvestigationResponse.model_validate(
+        {
+            "execution_id": "e",
+            "status": "COMPLETED",
+            "extracted": [
+                {
+                    "scenario": "DEDICATED_PAGE",
+                    "page_url": "https://x.gov/detail",
+                    "depth": 1,
+                    "step": 3,
+                    "label": "Consultation",
+                    "excerpt": "short",
+                    "content_ref": "artifact://extracted/e/step-3.txt",
+                }
+            ],
+        }
+    )
+
+
+def test_not_relevant_changes_are_investigated_too() -> None:
+    investigator = FakeInvestigator()
+    _run(
+        nodes(classifier=FakeClassifier(classification(S.NOT_RELEVANT)), investigator=investigator)
+    )
+    assert len(investigator.requests) == 1
+
+
+def test_reassessment_receives_detail_view_and_document_findings_and_decides() -> None:
+    from dataclasses import replace
+
+    classifier = FakeClassifier(
+        classification(S.AMBIGUOUS, NextAction.INVESTIGATE), reassessed=classification(S.RELEVANT)
+    )
+    store = FakeAssessments()
+    base = nodes(
+        classifier=classifier,
+        investigator=FakeInvestigator(_detail_investigation()),
+        assessments=store,
+    )
+    workflow_nodes = replace(
+        base, evidence=FakeEvidence({"artifact://extracted/e/step-3.txt": "New SAR limits apply"})
+    )
+    _run(workflow_nodes)
+    [evidence] = classifier.evidence
+    assert evidence == [
+        ("DEDICATED_PAGE · Consultation · https://x.gov/detail", "New SAR limits apply")
+    ]
+    result = _assessment(store)
+    assert result["final_result"]["status"] == S.RELEVANT
+    assert result["final_result"]["reason"] == "reassessed with investigated evidence"
+
+
+def test_direct_pdf_url_skips_the_browser_and_is_screened() -> None:
+    investigator = FakeInvestigator()
+    screener = FakeScreener({"https://x.gov/rules.pdf": True})
+    _run(
+        nodes(
+            changes=FakeChanges(
+                change().model_copy(update={"source_url": "https://x.gov/rules.pdf"})
+            ),
+            investigator=investigator,
+            screener=screener,
+        )
+    )
+    assert investigator.requests == []
+    assert [str(r.document_url) for r in screener.requests] == ["https://x.gov/rules.pdf"]
+
+
+def test_failed_investigation_cannot_confirm_relevance() -> None:
+    store = FakeAssessments()
+    _run(nodes(investigator=FakeInvestigator(None), assessments=store))  # initial RELEVANT
+    final = _assessment(store)["final_result"]
+    assert final["status"] == S.PENDING_REVIEW
+    assert final["reason"] == "investigation failed: relevance not confirmed"

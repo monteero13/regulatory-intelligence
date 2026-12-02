@@ -61,9 +61,15 @@ class FakeKnowledge:
 
 
 class FakeClassifier:
-    def __init__(self, result: ClassificationResult) -> None:
+    """`reassessed`: final verdict with evidence (defaults to the initial result)."""
+
+    def __init__(
+        self, result: ClassificationResult, reassessed: ClassificationResult | None = None
+    ) -> None:
         self.result = result
+        self.reassessed = reassessed
         self.calls = 0
+        self.evidence: list[list[tuple[str, str]]] = []
 
     async def classify(
         self, change: ChangeInput, context: RegulatoryContext
@@ -71,10 +77,24 @@ class FakeClassifier:
         self.calls += 1
         return self.result
 
+    async def reassess(
+        self,
+        change: ChangeInput,
+        context: RegulatoryContext,
+        initial: ClassificationResult,
+        evidence: list[tuple[str, str]],
+    ) -> ClassificationResult:
+        self.evidence.append(evidence)
+        return self.reassessed or self.result
+
 
 class FakeInvestigator:
-    def __init__(self, result: InvestigationResponse | None = None) -> None:
-        self.result = result
+    """Default: a completed investigation without findings. `None`: browser service down."""
+
+    def __init__(self, result: InvestigationResponse | str | None = "completed") -> None:
+        self.result: InvestigationResponse | None = (
+            investigation() if result == "completed" else result  # type: ignore[assignment]
+        )
         self.requests: list[InvestigationRequest] = []
 
     async def investigate(self, request: InvestigationRequest) -> InvestigationResponse:

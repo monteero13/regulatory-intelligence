@@ -24,6 +24,7 @@ from orchestrator.ports import (
     Classifier,
     DependencyUnavailable,
     DocumentScreener,
+    EvidenceReader,
     Investigator,
     KnowledgeProvider,
 )
@@ -64,6 +65,8 @@ class WorkflowNodes:
     investigator: Investigator
     screener: DocumentScreener
     assessments: AssessmentStore
+    evidence: EvidenceReader | None = None
+    max_evidence_chars: int = 6_000
 
     async def _change(self, state: WorkflowState) -> ChangeInput:
         change = await self.changes.load(state["change_id"])
@@ -113,6 +116,11 @@ class WorkflowNodes:
 
     async def investigate_change(self, state: WorkflowState) -> Update:
         change = await self._change(state)
+        if is_document_url(str(change.source_url)):
+            # The monitored URL is itself a document: screen it directly, no browser needed.
+            return {
+                "investigation": {"status": "DOCUMENT", "document_refs": [str(change.source_url)]}
+            }
         request = InvestigationRequest(
             execution_id=state["execution_id"],
             correlation_id=state["correlation_id"],
@@ -158,6 +166,51 @@ class WorkflowNodes:
                 results.append({"document_ref": url, "relevant": None, "error": str(exc)[:500]})
                 errors.append(_error("screen_documents", "unavailable", f"{url}: {exc}"))
         return {"document_results": results, "errors": errors}
+
+    async def reassess_with_evidence(self, state: WorkflowState) -> Update:
+        """Final LLM decision with the detail view and the screened documents (ADR 0017)."""
+        initial = state.get("classification")
+        if not initial or initial.get("status") == ClassificationStatus.ERROR:
+            return {}
+        evidence = self._gather_evidence(state)
+        if not evidence:
+            return {}  # nothing beyond the change itself: the initial decision stands
+        context = RegulatoryContext.model_validate(state.get("regulatory_context") or {})
+        result = await self.classifier.reassess(
+            await self._change(state),
+            context,
+            ClassificationResult.model_validate(initial),
+            evidence,
+        )
+        return {"reassessment": result.model_dump(mode="json")}
+
+    def _gather_evidence(self, state: WorkflowState) -> list[tuple[str, str]]:
+        budget = self.max_evidence_chars
+        evidence: list[tuple[str, str]] = []
+        investigation = state.get("investigation") or {}
+        for item in investigation.get("extracted") or []:
+            text = self.evidence.read_text(item["content_ref"]) if self.evidence else None
+            if not text or budget <= 0:
+                continue
+            excerpt = text[: min(budget, 2_500)]
+            budget -= len(excerpt)
+            evidence.append((f"{item['scenario']} · {item['label']} · {item['page_url']}", excerpt))
+        for result in state.get("document_results", []):
+            if budget <= 0:
+                break
+            lines = [
+                f"Screening verdict: relevant={result.get('relevant')} ({result.get('status')})"
+            ]
+            if result.get("explanation"):
+                lines.append(str(result["explanation"]))
+            lines += [
+                f"page {f['page']} [{f['kind']}] {f['value']}: {f['quote']}"
+                for f in result.get("findings") or []
+            ]
+            text = "\n".join(lines)[:budget]
+            budget -= len(text)
+            evidence.append((f"document · {result['document_ref']}", text))
+        return evidence
 
     async def aggregate_findings(self, state: WorkflowState) -> Update:
         status, reason = decide(state)
@@ -256,31 +309,66 @@ def summarize_screening(response: ScreeningResponse) -> dict[str, Any]:
         "document_sha256": response.document_sha256,
         "storage_ref": response.storage_ref,
         "findings_count": len(response.findings),
+        # Bounded verdict material for the reassessment (quotes are short by contract).
+        "explanation": response.explanation[:500],
+        "findings": [f.model_dump(mode="json") for f in response.findings[:5]],
         "coverage_complete": response.coverage_complete,
         "reused": response.reused,
         "error": response.error,
     }
 
 
+DOCUMENT_SUFFIXES = (".pdf", ".doc", ".docx", ".xls", ".xlsx", ".odt", ".rtf")
+
+
+def is_document_url(url: str) -> bool:
+    from urllib.parse import urlsplit
+
+    return urlsplit(url).path.lower().endswith(DOCUMENT_SUFFIXES)
+
+
 def decide(state: WorkflowState) -> tuple[ClassificationStatus, str]:
-    """Final decision from classification, investigation and screening. Pure function."""
+    """Final decision (ADR 0017). Pure function.
+
+    The reassessment (LLM with the investigated evidence) decides when it exists; a relevant
+    screened document always makes the change relevant; undecided documents or an evidence-
+    based AMBIGUOUS go to human review. Without any investigated evidence, the change-only
+    classification stands, except that RELEVANT/AMBIGUOUS cannot be confirmed -> review.
+    """
     classification = state.get("classification")
     if not classification:
         return ClassificationStatus.ERROR, "no classification produced"
-    status = ClassificationStatus(classification["status"])
-    investigation = state.get("investigation")
-    if investigation is None:
-        return status, "classification"
+    initial = ClassificationStatus(classification["status"])
+    if initial in (ClassificationStatus.ERROR, ClassificationStatus.TECHNICAL_NOISE):
+        return initial, "classification"
 
-    if investigation.get("status") != "COMPLETED":
-        return ClassificationStatus.PENDING_REVIEW, "investigation did not complete"
     screened = state.get("document_results", [])
-    if any(r["relevant"] is None for r in screened):
-        return ClassificationStatus.PENDING_REVIEW, "some documents could not be screened"
-    if any(r["relevant"] for r in screened):
+    if any(r.get("relevant") is True for r in screened):
         return ClassificationStatus.RELEVANT, "relevant document found"
-    if status == ClassificationStatus.RELEVANT:
-        return ClassificationStatus.RELEVANT, "classification (no relevant documents found)"
-    # Ambiguous page, nothing conclusive found: a human decides (re-classification of
-    # investigated content arrives with the browser service, Phase 4).
-    return ClassificationStatus.PENDING_REVIEW, "investigation found no conclusive evidence"
+
+    reassessment = state.get("reassessment")
+    if reassessment and reassessment.get("status") != ClassificationStatus.ERROR:
+        final = ClassificationStatus(reassessment["status"])
+        if final is ClassificationStatus.AMBIGUOUS:
+            return ClassificationStatus.PENDING_REVIEW, "still ambiguous after investigation"
+        if (
+            any(r.get("relevant") is None for r in screened)
+            and final is not ClassificationStatus.RELEVANT
+        ):
+            return ClassificationStatus.PENDING_REVIEW, "some documents could not be screened"
+        return final, "reassessed with investigated evidence"
+
+    investigation = state.get("investigation") or {}
+    investigated = investigation.get("status") in ("COMPLETED", "DOCUMENT")
+    if (
+        initial in (ClassificationStatus.RELEVANT, ClassificationStatus.AMBIGUOUS)
+        and not investigated
+    ):
+        return ClassificationStatus.PENDING_REVIEW, "investigation failed: relevance not confirmed"
+    if initial is ClassificationStatus.AMBIGUOUS:
+        return ClassificationStatus.PENDING_REVIEW, "no conclusive evidence in the investigation"
+    if initial is ClassificationStatus.RELEVANT:
+        return initial, "classification (investigation added no further evidence)"
+    if initial is ClassificationStatus.NOT_RELEVANT:
+        return initial, "classification (no further evidence available)"
+    return initial, "classification"

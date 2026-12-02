@@ -9,13 +9,13 @@ from langgraph.types import RetryPolicy
 from pydantic import ValidationError
 
 from contracts import ClassificationStatus
-from orchestrator.domain import NextAction
 from orchestrator.nodes import WorkflowNodes
 from orchestrator.observe import Node, NodeObserver, observed
 from orchestrator.ports import DependencyUnavailable
 from orchestrator.state import WorkflowState
 
 AGGREGATE = "aggregate_findings"
+REASSESS = "reassess_with_evidence"
 
 
 def _transient(exc: Exception) -> bool:
@@ -40,18 +40,15 @@ def route_after_context(state: WorkflowState) -> str:
 
 
 def route_after_classification(state: WorkflowState) -> str:
+    """Every substantive change is investigated before the final decision (ADR 0017)."""
     classification = state.get("classification") or {}
-    status = classification.get("status")
-    action = classification.get("recommended_next_action")
-    if status == ClassificationStatus.AMBIGUOUS:
-        return "investigate_change"
-    if status == ClassificationStatus.RELEVANT and action == NextAction.SCREEN_DOCUMENTS:
-        return "investigate_change"
-    return AGGREGATE
+    if classification.get("status") == ClassificationStatus.ERROR:
+        return AGGREGATE
+    return "investigate_change"
 
 
 def route_after_discovery(state: WorkflowState) -> str:
-    return "screen_documents" if state.get("document_refs") else AGGREGATE
+    return "screen_documents" if state.get("document_refs") else REASSESS
 
 
 def build_graph(
@@ -89,6 +86,8 @@ def build_graph(
     graph.add_node("investigate_change", step(nodes.investigate_change), retry_policy=retry)
     graph.add_node("discover_documents", step(nodes.discover_documents))
     graph.add_node("screen_documents", step(nodes.screen_documents), retry_policy=retry)
+    # Bounded by the classifier's own per-call timeout and retries.
+    graph.add_node(REASSESS, step(nodes.reassess_with_evidence), retry_policy=retry)
     graph.add_node(AGGREGATE, step(nodes.aggregate_findings))
     graph.add_node(
         "persist_results",
@@ -104,7 +103,8 @@ def build_graph(
     graph.add_conditional_edges("classify_relevance", route_after_classification)
     graph.add_edge("investigate_change", "discover_documents")
     graph.add_conditional_edges("discover_documents", route_after_discovery)
-    graph.add_edge("screen_documents", AGGREGATE)
+    graph.add_edge("screen_documents", REASSESS)
+    graph.add_edge(REASSESS, AGGREGATE)
     graph.add_edge(AGGREGATE, "persist_results")
     graph.add_edge("persist_results", END)
     return graph.compile(checkpointer=checkpointer)

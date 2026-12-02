@@ -30,6 +30,10 @@ class OrchestratorSettings(BaseServiceSettings):
     documents_url: HttpUrl | None = None
     documents_timeout_seconds: float = Field(default=180, gt=0, le=1_800)
 
+    # Investigated content (browser artifacts, read-only) for the final reassessment (ADR 0017).
+    artifacts_dir: Path | None = None
+    max_evidence_chars: int = Field(default=6_000, ge=500, le=50_000)
+
     # "mcp" is reserved for the MongoDB MCP adapter (pending the real server's contract).
     knowledge_provider: Literal["static", "mcp"] = "static"
     knowledge_static_path: Path | None = None
