@@ -36,7 +36,7 @@ Example (`packages/contracts/tests/fixtures/envelope_v1.json`):
 
 | Event | Producer | Consumer | Payload | Status |
 |---|---|---|---|---|
-| `change.normalized` | ingestion | orchestrator (Phase 3) | `ChangeNormalizedV1` | v1 published |
+| `change.normalized` | ingestion | orchestrator | `ChangeNormalizedV1` | v1 published and consumed |
 | `workflow.completed` | orchestrator | — | to be defined in Phase 3 | planned |
 | `workflow.failed` | orchestrator | — | to be defined in Phase 3 | planned |
 
@@ -60,6 +60,8 @@ Envelope conventions for this event: `account_id` = PageCrawl account (analyst =
 The diff and summary are **not** in the event: consumers read them from MongoDB `changes` by `change_id` (single writer: ingestion).
 
 Delivery: exchange `ri.events` (topic, durable), routing key `change.normalized`, persistent messages with `message_id` = `event_id`. Published from a transactional outbox: at least once, possibly duplicated. Events stay in the outbox until a queue is bound to the routing key.
+
+Consumption (orchestrator, ADR 0008): quorum queue `orchestrator.change.normalized`, DLQ `orchestrator.change.normalized.dlq`. Duplicates are absorbed by the workflow runner (`execution_id` = UUIDv5(`change_id`) = checkpoint thread). Unreadable messages go to the DLQ immediately; technical failures are retried `MESSAGE_MAX_ATTEMPTS` times via the `x-ri-retry-count` header, then dead-lettered.
 
 ## Compatibility rules
 

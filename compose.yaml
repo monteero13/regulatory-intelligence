@@ -77,7 +77,18 @@ services:
       MONGODB_URI: *mongodb-uri
       RABBITMQ_URL: *rabbitmq-url
       POSTGRES_DSN: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
+      WORKFLOW_CONSUMER_ENABLED: ${WORKFLOW_CONSUMER_ENABLED:-false}
+      KNOWLEDGE_PROVIDER: ${KNOWLEDGE_PROVIDER:-static}
+      KNOWLEDGE_STATIC_PATH: /config/knowledge/example-context.json
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_API_VERSION: ${LLM_API_VERSION:-}
+      LLM_DEPLOYMENT: ${LLM_DEPLOYMENT:-}
+    volumes: ["./infrastructure/knowledge:/config/knowledge:ro"]
     ports: ["127.0.0.1:8002:8000"]
+    restart: unless-stopped
     depends_on:
       mongodb: { condition: service_healthy }
       postgres: { condition: service_healthy }

@@ -2,7 +2,7 @@
 
 LangGraph regulatory workflow (Phase 3) and relevance classification with the MongoDB MCP knowledge adapter (Phase 2). Calls `browser` and `documents` over versioned HTTP (ADR 0002). Must not implement browser automation.
 
-Phase 2 status: deterministic noise filter and LLM classifier implemented and tested in isolation ([ADR 0007](../../docs/decisions/0007-relevance-classification.md)). Knowledge MCP adapter pending: the real server's tools must be inspected first. Not yet wired into a graph (Phase 3).
+Status: Phase 3 workflow implemented ([ADR 0008](../../docs/decisions/0008-langgraph-workflow.md)): LangGraph graph with PostgreSQL checkpoints, `change.normalized` consumer, `assessments` persistence. Classification per [ADR 0007](../../docs/decisions/0007-relevance-classification.md). Pending: knowledge MCP adapter (static example knowledge meanwhile), browser (Phase 4) and documents (Phase 5) clients — investigations end in `PENDING_REVIEW` until then.
 
 | Module | Responsibility |
 |---|---|
@@ -11,6 +11,14 @@ Phase 2 status: deterministic noise filter and LLM classifier implemented and te
 | `classifier.py` | LLM classification with evidence verification; failures → `ERROR` |
 | `prompts/classify_relevance.py` | versioned prompt (`classify_relevance/v1`) |
 | `llm.py` | provider-agnostic chat model (`init_chat_model`) |
+| `state.py` | typed workflow state (references only), `execution_id` |
+| `nodes.py` | one function per graph node + final decision (`decide`) |
+| `graph.py` | graph, conditional routing, retry/timeout policies |
+| `runner.py` | start / resume / skip duplicate executions |
+| `consumer.py` | RabbitMQ topology, `change.normalized` consumer, bounded retries |
+| `repository.py` | read `changes`, write `assessments` |
+| `knowledge.py` | static knowledge provider (dev/e2e) |
+| `ports.py` | node dependencies; unavailable browser/documents stand-ins |
 
 ## Configuration
 
@@ -27,6 +35,11 @@ Phase 2 status: deterministic noise filter and LLM classifier implemented and te
 | `LLM_TIMEOUT_SECONDS` / `LLM_MAX_ATTEMPTS` / `LLM_MAX_DIFF_CHARS` | no | 60 / 2 / 12000 |
 | `KNOWLEDGE_MCP_URL` / `KNOWLEDGE_MCP_TOKEN` | for knowledge access | private HTTP MCP server; token optional |
 | `KNOWLEDGE_DATABASE` | for knowledge access | knowledge database name |
+| `WORKFLOW_CONSUMER_ENABLED` | no | `false`: topology declared, events wait in the queue |
+| `KNOWLEDGE_PROVIDER` / `KNOWLEDGE_STATIC_PATH` | when consumer enabled | `static` + JSON file (`mcp` pending) |
+| `MESSAGE_MAX_ATTEMPTS` / `MESSAGE_RETRY_DELAY_SECONDS` | no | 3 / 10 — consumer-level retries before DLQ |
+| `NODE_TIMEOUT_SECONDS` / `NODE_MAX_ATTEMPTS` | no | 120 / 3 — per-node timeout and in-graph retries |
+| `CONSUMER_PREFETCH` / `DELIVERY_LIMIT` | no | 1 / 5 |
 
 ## Inspecting the knowledge MCP server
 

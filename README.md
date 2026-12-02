@@ -2,7 +2,7 @@
 
 Monitors regulatory websites, classifies detected changes, investigates ambiguous ones and screens associated documents. See [CLAUDE.md](CLAUDE.md) for engineering rules, [ROADMAP.md](ROADMAP.md) for phases, [docs/architecture/overview.md](docs/architecture/overview.md) for the architecture and [docs/decisions/](docs/decisions/) for ADRs.
 
-**Status:** Phase 1 — PageCrawl ingestion (polling, normalization, outbox publication). Other services are Phase 0 skeletons.
+**Status:** Phase 3 — ingestion (PageCrawl → `change.normalized`) and orchestrator workflow (LangGraph + PostgreSQL checkpoints → `assessments`). Browser and documents are Phase 0 skeletons.
 
 ## Layout
 

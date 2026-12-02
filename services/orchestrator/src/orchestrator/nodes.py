@@ -1,0 +1,197 @@
+"""Workflow nodes. One responsibility each; dependencies injected through WorkflowNodes."""
+
+import logging
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+
+from contracts import ClassificationStatus
+from orchestrator import noise
+from orchestrator.domain import (
+    ChangeInput,
+    ClassificationResult,
+    Confidence,
+    NextAction,
+    RegulatoryContext,
+)
+from orchestrator.ports import (
+    AssessmentStore,
+    ChangeReader,
+    Classifier,
+    DependencyUnavailable,
+    DocumentScreener,
+    Investigator,
+    KnowledgeProvider,
+    ScreeningResult,
+)
+from orchestrator.state import ErrorRecord, WorkflowState, WorkflowStatus
+
+logger = logging.getLogger(__name__)
+
+MAX_CONTEXT_ITEMS = 50
+MAX_CONTEXT_CHARS = 1_000
+MAX_DOCUMENTS = 10  # CLAUDE.md §6: max resources per execution
+
+Update = dict[str, Any]
+
+
+def _error(node: str, kind: str, message: str) -> ErrorRecord:
+    return ErrorRecord(node=node, kind=kind, message=message[:500])
+
+
+def _error_result(classifier: str, explanation: str, error: str) -> dict[str, Any]:
+    return ClassificationResult(
+        status=ClassificationStatus.ERROR,
+        explanation=explanation,
+        confidence=Confidence.LOW,
+        recommended_next_action=NextAction.RETRY,
+        classifier=classifier,
+        error=error[:500],
+    ).model_dump(mode="json")
+
+
+@dataclass(frozen=True)
+class WorkflowNodes:
+    changes: ChangeReader
+    knowledge: KnowledgeProvider
+    classifier: Classifier
+    investigator: Investigator
+    screener: DocumentScreener
+    assessments: AssessmentStore
+
+    async def _change(self, state: WorkflowState) -> ChangeInput:
+        change = await self.changes.load(state["change_id"])
+        if change is None:
+            raise LookupError(f"change {state['change_id']} not found")
+        return change
+
+    async def load_change(self, state: WorkflowState) -> Update:
+        change = await self.changes.load(state["change_id"])
+        if change is None:
+            message = f"change {state['change_id']} not found in changes"
+            return {
+                "errors": [_error("load_change", "validation", message)],
+                "classification": _error_result("load_change", "Change not found.", message),
+            }
+        return {"source_url": str(change.source_url)}
+
+    async def filter_technical_noise(self, state: WorkflowState) -> Update:
+        verdict = noise.evaluate(await self._change(state))
+        update: Update = {"noise_reason": verdict.reason}
+        if verdict.is_noise:
+            update["classification"] = noise.to_result(verdict).model_dump(mode="json")
+        return update
+
+    async def retrieve_regulatory_context(self, state: WorkflowState) -> Update:
+        try:
+            context = await self.knowledge.retrieve(await self._change(state))
+        except DependencyUnavailable as exc:
+            return {
+                "errors": [_error("retrieve_regulatory_context", "unavailable", str(exc))],
+                "classification": _error_result(
+                    "knowledge", "Regulatory knowledge unavailable; not assessed.", str(exc)
+                ),
+            }
+        bounded = RegulatoryContext(
+            items=[
+                item.model_copy(update={"content": item.content[:MAX_CONTEXT_CHARS]})
+                for item in context.items[:MAX_CONTEXT_ITEMS]
+            ]
+        )
+        return {"regulatory_context": bounded.model_dump(mode="json")}
+
+    async def classify_relevance(self, state: WorkflowState) -> Update:
+        context = RegulatoryContext.model_validate(state.get("regulatory_context") or {})
+        result = await self.classifier.classify(await self._change(state), context)
+        return {"classification": result.model_dump(mode="json")}
+
+    async def investigate_change(self, state: WorkflowState) -> Update:
+        try:
+            result = await self.investigator.investigate(
+                await self._change(state), state["execution_id"]
+            )
+        except DependencyUnavailable as exc:
+            return {
+                "investigation": {"status": "UNAVAILABLE"},
+                "errors": [_error("investigate_change", "unavailable", str(exc))],
+            }
+        return {"investigation": result.model_dump(mode="json")}
+
+    async def discover_documents(self, state: WorkflowState) -> Update:
+        refs = (state.get("investigation") or {}).get("document_refs") or []
+        unique = list(dict.fromkeys(refs))[:MAX_DOCUMENTS]
+        return {"document_refs": unique}
+
+    async def screen_documents(self, state: WorkflowState) -> Update:
+        results, errors = [], []
+        for ref in state.get("document_refs", []):
+            try:
+                result = await self.screener.screen(ref, state["execution_id"])
+            except DependencyUnavailable as exc:
+                # One failed document never stops the others.
+                result = ScreeningResult(document_ref=ref, relevant=None, error=str(exc)[:500])
+                errors.append(_error("screen_documents", "unavailable", f"{ref}: {exc}"))
+            results.append(result.model_dump(mode="json"))
+        return {"document_results": results, "errors": errors}
+
+    async def aggregate_findings(self, state: WorkflowState) -> Update:
+        status, reason = decide(state)
+        workflow_status = {
+            ClassificationStatus.ERROR: WorkflowStatus.FAILED,
+            ClassificationStatus.PENDING_REVIEW: WorkflowStatus.PENDING_REVIEW,
+        }.get(status, WorkflowStatus.COMPLETED)
+        return {
+            "status": workflow_status,
+            "final_result": {
+                "status": status,
+                "reason": reason,
+                "classification": state.get("classification"),
+                "investigation": state.get("investigation"),
+                "document_results": state.get("document_results", []),
+            },
+        }
+
+    async def persist_results(self, state: WorkflowState) -> Update:
+        classification = state.get("classification") or {}
+        await self.assessments.save(
+            {
+                "_id": state["execution_id"],
+                "execution_id": state["execution_id"],
+                "change_id": state["change_id"],
+                "account_id": state["account_id"],
+                "correlation_id": state["correlation_id"],
+                "source_url": state.get("source_url"),
+                "workflow_status": state.get("status"),
+                "final_result": state.get("final_result"),
+                "errors": state.get("errors", []),
+                "classifier": classification.get("classifier"),
+                "prompt_version": classification.get("prompt_version"),
+                "updated_at": datetime.now(UTC),
+            }
+        )
+        logger.info("Assessment persisted: %s", (state.get("final_result") or {}).get("status"))
+        return {}
+
+
+def decide(state: WorkflowState) -> tuple[ClassificationStatus, str]:
+    """Final decision from classification, investigation and screening. Pure function."""
+    classification = state.get("classification")
+    if not classification:
+        return ClassificationStatus.ERROR, "no classification produced"
+    status = ClassificationStatus(classification["status"])
+    investigation = state.get("investigation")
+    if investigation is None:
+        return status, "classification"
+
+    if investigation.get("status") != "COMPLETED":
+        return ClassificationStatus.PENDING_REVIEW, "investigation did not complete"
+    screened = state.get("document_results", [])
+    if any(r["relevant"] is None for r in screened):
+        return ClassificationStatus.PENDING_REVIEW, "some documents could not be screened"
+    if any(r["relevant"] for r in screened):
+        return ClassificationStatus.RELEVANT, "relevant document found"
+    if status == ClassificationStatus.RELEVANT:
+        return ClassificationStatus.RELEVANT, "classification (no relevant documents found)"
+    # Ambiguous page, nothing conclusive found: a human decides (re-classification of
+    # investigated content arrives with the browser service, Phase 4).
+    return ClassificationStatus.PENDING_REVIEW, "investigation found no conclusive evidence"

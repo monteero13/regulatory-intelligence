@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "kind": "OTHER",
+      "reference": "example:readme",
+      "content": "EXAMPLE DATA for local development only. Not the real knowledge base: replace with the MongoDB MCP provider once its contract is documented (ADR 0007)."
+    },
+    {
+      "kind": "TECHNOLOGY",
+      "reference": "example:technology:gas-boilers",
+      "content": "gas boilers"
+    },
+    {
+      "kind": "PARAMETER",
+      "reference": "example:parameter:nox-limit",
+      "content": "NOx limit"
+    }
+  ]
+}
