@@ -37,9 +37,12 @@ def structured(model: BaseChatModel) -> StructuredModel:
 
 
 class LLMCandidateSelector:
-    def __init__(self, model: StructuredModel, timeout_seconds: float) -> None:
+    def __init__(
+        self, model: StructuredModel, timeout_seconds: float, model_id: str = "unknown"
+    ) -> None:
         self._model = model
         self._timeout = timeout_seconds
+        self.model_id = model_id
 
     async def select(
         self, hints: list[str], candidates: list[Candidate], limit: int

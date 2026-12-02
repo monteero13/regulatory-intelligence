@@ -2,7 +2,7 @@ import socket
 from pathlib import Path
 
 from fastapi.testclient import TestClient
-from pydantic import HttpUrl
+from pydantic import HttpUrl, SecretStr
 
 from browser.main import build_app
 from browser.settings import BrowserSettings
@@ -18,6 +18,7 @@ def _client(tmp_path: Path) -> TestClient:
     settings = BrowserSettings(
         environment="test",
         artifacts_dir=tmp_path,
+        mongodb_uri=SecretStr("mongodb://127.0.0.1:1/?serverSelectionTimeoutMS=200"),
         playwright_mcp_url=HttpUrl(f"http://127.0.0.1:{_closed_port()}/mcp"),
     )
     return TestClient(build_app(settings))
@@ -30,7 +31,7 @@ def test_health(tmp_path: Path) -> None:
 def test_ready_fails_when_playwright_mcp_unreachable(tmp_path: Path) -> None:
     response = _client(tmp_path).get("/ready")
     assert response.status_code == 503
-    assert response.json()["checks"] == {"artifacts": "ok", "playwright_mcp": "fail"}
+    assert response.json()["checks"]["playwright_mcp"] == "fail"
 
 
 def test_investigation_request_is_validated(tmp_path: Path) -> None:

@@ -162,6 +162,7 @@ def test_llm_failure_is_failed_and_not_cached(tmp_path: Path) -> None:
     result = _screen(service)
     assert result.status is ScreeningStatus.FAILED and result.relevant is None
     assert repo.screenings == {}
+    assert repo.links == {f"e1:{result.document_sha256}": None}  # still traceable
 
 
 def test_missing_llm_configuration_is_failed(tmp_path: Path) -> None:

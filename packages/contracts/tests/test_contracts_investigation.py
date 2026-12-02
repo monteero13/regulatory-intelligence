@@ -43,3 +43,12 @@ def test_response_bounds_documents() -> None:
             status=InvestigationStatus.COMPLETED,
             document_refs=[f"https://x/{i}.pdf" for i in range(MAX_RESOURCES + 1)],
         )
+
+
+def test_v1_0_response_without_tooling_still_parses() -> None:
+    from pathlib import Path
+
+    raw = (Path(__file__).parent / "fixtures" / "investigation_response_v1_0.json").read_text()
+    response = InvestigationResponse.model_validate_json(raw)
+    assert response.tooling is None and response.investigation_id is None
+    assert response.document_refs == ["https://www.example.gov/docs/a.pdf"]

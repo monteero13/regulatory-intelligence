@@ -2,7 +2,7 @@
 
 Monitors regulatory websites, classifies detected changes, investigates ambiguous ones and screens associated documents. See [CLAUDE.md](CLAUDE.md) for engineering rules, [ROADMAP.md](ROADMAP.md) for phases, [docs/architecture/overview.md](docs/architecture/overview.md) for the architecture and [docs/decisions/](docs/decisions/) for ADRs.
 
-**Status:** Phase 5 — ingestion (PageCrawl → `change.normalized`), orchestrator workflow (LangGraph + PostgreSQL checkpoints → `assessments`), browser investigation (Playwright MCP) and document screening (PyMuPDF + LLM). PyMuPDF is used under AGPL-3.0 (ADR 0010).
+**Status:** Phase 6 — ingestion (PageCrawl → `change.normalized`), orchestrator workflow (LangGraph + PostgreSQL checkpoints → `assessments`), browser investigation (Playwright MCP) and document screening (PyMuPDF + LLM), with end-to-end traceability (`GET /v1/traces/{change_id}`, ADR 0011). PyMuPDF is used under AGPL-3.0 (ADR 0010).
 
 ## Layout
 
@@ -33,7 +33,7 @@ docker compose --profile test up -d   # adds the fixture regulatory site for int
 | Service | URL |
 |---|---|
 | ingestion | http://localhost:8001/health, `/ready` |
-| orchestrator | http://localhost:8002/health, `/ready` |
+| orchestrator | http://localhost:8002/health, `/ready`, `GET /v1/traces/{change_id}` |
 | browser | http://localhost:8003/health, `/ready`, `POST /v1/investigations` |
 | Playwright MCP | http://localhost:8931/mcp (sidecar) |
 | documents | http://localhost:8004/health, `/ready`, `POST /v1/screenings` |

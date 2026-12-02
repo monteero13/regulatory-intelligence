@@ -5,7 +5,7 @@ from typing import Any
 
 import aio_pika
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from pymongo import AsyncMongoClient
 
@@ -24,19 +24,29 @@ from orchestrator.ports import (
     UnavailableInvestigator,
     UnavailableScreener,
 )
-from orchestrator.repository import MongoAssessmentStore, MongoChangeReader
+from orchestrator.repository import (
+    MongoAssessmentStore,
+    MongoChangeReader,
+    MongoExecutionHistory,
+)
 from orchestrator.runner import WorkflowRunner
 from orchestrator.settings import OrchestratorSettings
+from orchestrator.trace import build_trace
 
 logger = logging.getLogger(__name__)
 
 
 def build_app(settings: OrchestratorSettings | None = None) -> FastAPI:
     settings = settings or OrchestratorSettings()  # values come from env
+    # Read-only client for the trace API (lazy: connects on first use).
+    trace_mongo: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(
+        settings.mongodb_uri.get_secret_value()
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         async with AsyncExitStack() as stack:
+            stack.push_async_callback(trace_mongo.close)
             amqp = await aio_pika.connect_robust(settings.rabbitmq_url.get_secret_value())
             stack.push_async_callback(amqp.close)
             channel = await amqp.channel()
@@ -44,12 +54,13 @@ def build_app(settings: OrchestratorSettings | None = None) -> FastAPI:
             queue = await declare_topology(channel, settings.delivery_limit)
 
             if settings.workflow_consumer_enabled:
-                runner = await _build_runner(settings, stack)
+                runner, history = await _build_runner(settings, stack)
                 consumer = ChangeConsumer(
                     runner,
                     channel,
                     max_attempts=settings.message_max_attempts,
                     retry_delay_seconds=settings.message_retry_delay_seconds,
+                    history=history,
                 )
                 await queue.consume(consumer.handle)
                 logger.info("Workflow consumer started")
@@ -57,7 +68,7 @@ def build_app(settings: OrchestratorSettings | None = None) -> FastAPI:
                 logger.info("Workflow consumer disabled (WORKFLOW_CONSUMER_ENABLED=false)")
             yield
 
-    return create_app(
+    app = create_app(
         settings,
         {
             "mongodb": mongo_check(settings.mongodb_uri),
@@ -67,8 +78,20 @@ def build_app(settings: OrchestratorSettings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
 
+    @app.get("/v1/traces/{change_id}")
+    async def trace(change_id: str) -> dict[str, Any]:
+        """Everything recorded for one change, across services (diagnostics, ADR 0011)."""
+        result = await build_trace(trace_mongo[settings.mongodb_database], change_id)
+        if result is None:
+            raise HTTPException(404, "unknown change")
+        return result
 
-async def _build_runner(settings: OrchestratorSettings, stack: AsyncExitStack) -> WorkflowRunner:
+    return app
+
+
+async def _build_runner(
+    settings: OrchestratorSettings, stack: AsyncExitStack
+) -> tuple[WorkflowRunner, MongoExecutionHistory]:
     llm = LLMSettings()  # fails fast if LLM_* is incomplete
     mongo: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(
         settings.mongodb_uri.get_secret_value()
@@ -103,7 +126,7 @@ async def _build_runner(settings: OrchestratorSettings, stack: AsyncExitStack) -
         node_timeout_seconds=settings.node_timeout_seconds,
         max_attempts=settings.node_max_attempts,
     )
-    return WorkflowRunner(graph)
+    return WorkflowRunner(graph), MongoExecutionHistory(db)
 
 
 async def _investigator(settings: OrchestratorSettings, stack: AsyncExitStack) -> Investigator:

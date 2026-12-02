@@ -33,3 +33,15 @@ def test_unknown_trace_field_rejected() -> None:
     with pytest.raises(ValueError, match="Unknown trace fields"):
         with trace_context(user="x"):
             pass
+
+
+def test_uvicorn_loggers_are_routed_to_json_root() -> None:
+    from common.log import configure_logging
+
+    access = logging.getLogger("uvicorn.access")
+    access.addHandler(logging.StreamHandler())
+    access.propagate = False
+    configure_logging("demo", "INFO")
+    assert access.handlers == []
+    assert access.propagate is True
+    assert isinstance(logging.getLogger().handlers[0].formatter, JsonFormatter)

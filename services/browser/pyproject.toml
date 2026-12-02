@@ -4,8 +4,8 @@ version = "0.1.0"
 description = "Playwright MCP investigation and evidence capture"
 requires-python = ">=3.13,<3.14"
 dependencies = [
-    # LLM fallback selection among deterministic candidates (ADR 0009).
-    "common[llm]",
+    # LLM fallback selection (ADR 0009) and investigation records in MongoDB (ADR 0011).
+    "common[llm,mongo]",
     "contracts",
     # Official MCP client SDK: HTTP transport to the Playwright MCP sidecar.
     "mcp>=2.3",

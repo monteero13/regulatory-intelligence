@@ -16,7 +16,8 @@ Status: Phase 3 workflow implemented ([ADR 0008](../../docs/decisions/0008-langg
 | `graph.py` | graph, conditional routing, retry/timeout policies |
 | `runner.py` | start / resume / skip duplicate executions |
 | `consumer.py` | RabbitMQ topology, `change.normalized` consumer, bounded retries |
-| `repository.py` | read `changes`, write `assessments` |
+| `repository.py` | read `changes`; write `assessments` and `executions` (attempt history) |
+| `trace.py` | read-only end-to-end trace across collections (`GET /v1/traces/{change_id}`) |
 | `knowledge.py` | static knowledge provider (dev/e2e) |
 | `ports.py` | node dependencies; unavailable stand-ins when a service is not configured |
 | `clients.py` | HTTP clients for `POST /v1/investigations` and `POST /v1/screenings` |
@@ -56,6 +57,7 @@ Read-only (`initialize` + `list_tools`). The output documents the server's real 
 
 - `GET /health` — liveness.
 - `GET /ready` — MongoDB, PostgreSQL and RabbitMQ reachable.
+- `GET /v1/traces/{change_id}` — everything recorded for a change across services ([ADR 0011](../../docs/decisions/0011-traceability.md)); internal diagnostics only.
 
 ## Commands
 

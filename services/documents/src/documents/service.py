@@ -98,6 +98,7 @@ class ScreeningService:
                 ScreeningStatus.NO_TEXT, "no extractable text (OCR is post-MVP)", **identity
             )
         if self._screener is None or self._model_id is None:
+            await self._repo.link(request, sha256, None)
             return outcome(ScreeningStatus.FAILED, "LLM screening not configured", **identity)
 
         terms = request.technologies + request.parameters
@@ -113,6 +114,7 @@ class ScreeningService:
                 selected, request.technologies, request.parameters
             )
         except ScreeningFailed as exc:
+            await self._repo.link(request, sha256, None)
             return outcome(ScreeningStatus.FAILED, f"LLM screening failed: {exc}", **identity)
 
         relevant, explanation = verdict.relevant, verdict.explanation
