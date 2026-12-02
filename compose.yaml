@@ -61,7 +61,11 @@ services:
       <<: *app-env
       MONGODB_URI: *mongodb-uri
       RABBITMQ_URL: *rabbitmq-url
+      PAGECRAWL_BASE_URL: ${PAGECRAWL_BASE_URL:?}
+      PAGECRAWL_TOKEN_ENCRYPTION_KEY: ${PAGECRAWL_TOKEN_ENCRYPTION_KEY:?}
+      POLL_INTERVAL_SECONDS: ${POLL_INTERVAL_SECONDS:-300}
     ports: ["127.0.0.1:8001:8000"]
+    restart: unless-stopped
     depends_on:
       mongodb: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }

@@ -2,7 +2,7 @@
 
 Monitors regulatory websites, classifies detected changes, investigates ambiguous ones and screens associated documents. See [CLAUDE.md](CLAUDE.md) for engineering rules, [ROADMAP.md](ROADMAP.md) for phases, [docs/architecture/overview.md](docs/architecture/overview.md) for the architecture and [docs/decisions/](docs/decisions/) for ADRs.
 
-**Status:** Phase 0 — repository foundation (service skeletons with health/readiness, contracts, infrastructure).
+**Status:** Phase 1 — PageCrawl ingestion (polling, normalization, outbox publication). Other services are Phase 0 skeletons.
 
 ## Layout
 
@@ -40,6 +40,7 @@ docker compose up -d --build --wait
 ```bash
 uv run pytest                                                   # unit tests (no Docker, no LLM)
 uv run --env-file .env pytest -m integration tests/integration -v   # needs docker compose up
+uv run --env-file .env pytest -m pagecrawl_live tests/integration -v  # real PageCrawl API
 uv run ruff check . && uv run ruff format --check .
 uv run mypy
 docker build -f services/<service>/Dockerfile -t ri-<service> .  # build one service

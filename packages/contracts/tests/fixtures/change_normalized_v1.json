@@ -1,0 +1,17 @@
+{
+  "event_id": "0b7f6a52-3c1e-4d2a-9f8e-1a2b3c4d5e6f",
+  "event_type": "change.normalized",
+  "event_version": 1,
+  "occurred_at": "2026-12-02T10:15:05Z",
+  "execution_id": "4a1c2f0e-6b7d-4e8f-9a0b-1c2d3e4f5a6b",
+  "correlation_id": "4a1c2f0e-6b7d-4e8f-9a0b-1c2d3e4f5a6b",
+  "account_id": "analyst-ana",
+  "payload": {
+    "change_id": "9d2e1f0a-8b7c-5d6e-9f0a-1b2c3d4e5f60",
+    "source_url": "https://www.example.gov/regulations/energy",
+    "detected_at": "2026-12-02T10:15:00Z",
+    "pagecrawl_page_id": 1234,
+    "pagecrawl_check_id": 98765,
+    "pagecrawl_status": "notified"
+  }
+}

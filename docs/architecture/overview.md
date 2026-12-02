@@ -29,7 +29,7 @@ Communication choices: [ADR 0002](../decisions/0002-service-communication.md). E
 
 ## Data ownership
 
-- **MongoDB `ri_business`**: business entities and results. Each collection has one writer service ([ADR 0003](../decisions/0003-mongodb-ownership.md)). Single-node replica set `rs0` in dev for transactions.
+- **MongoDB `ri_business`**: business entities and results (ingestion: `pagecrawl_accounts`, `changes`, `outbox`). Each collection has one writer service ([ADR 0003](../decisions/0003-mongodb-ownership.md)). Single-node replica set `rs0` in dev for transactions.
 - **Regulatory knowledge**: separate database, read only through the MongoDB MCP adapter in the orchestrator. Collections are documented when the real MCP server is inspected (Phase 2).
 - **PostgreSQL**: LangGraph checkpoints only. Not a business source of truth.
 - **Artifact storage**: screenshots, PDFs and extracted content. Docker volume `artifacts-data` mounted at `/data/artifacts` in browser and documents; only references travel in messages, HTTP responses and graph state.
