@@ -3,6 +3,7 @@
 from typing import Any
 
 from contracts import ClassificationStatus
+from contracts.investigation import InvestigationRequest, InvestigationResponse
 from orchestrator.domain import (
     ChangeInput,
     ClassificationResult,
@@ -13,11 +14,7 @@ from orchestrator.domain import (
     RegulatoryContext,
 )
 from orchestrator.nodes import WorkflowNodes
-from orchestrator.ports import (
-    DependencyUnavailable,
-    InvestigationResult,
-    ScreeningResult,
-)
+from orchestrator.ports import DependencyUnavailable, ScreeningResult
 
 SUBSTANTIVE_DIFF = "@@ -1 +1 @@\n-NOx limit: 5 mg/m3\n+NOx limit: 3 mg/m3\n"
 NOISE_DIFF = "@@ -1 +1 @@\n-© 2025 Ministry\n+© 2026 Ministry\n"
@@ -75,13 +72,21 @@ class FakeClassifier:
 
 
 class FakeInvestigator:
-    def __init__(self, result: InvestigationResult | None = None) -> None:
+    def __init__(self, result: InvestigationResponse | None = None) -> None:
         self.result = result
+        self.requests: list[InvestigationRequest] = []
 
-    async def investigate(self, change: ChangeInput, execution_id: str) -> InvestigationResult:
+    async def investigate(self, request: InvestigationRequest) -> InvestigationResponse:
+        self.requests.append(request)
         if self.result is None:
             raise DependencyUnavailable("browser down")
         return self.result
+
+
+def investigation(*document_refs: str, status: str = "COMPLETED") -> InvestigationResponse:
+    return InvestigationResponse.model_validate(
+        {"execution_id": "e", "status": status, "document_refs": list(document_refs)}
+    )
 
 
 class FakeScreener:

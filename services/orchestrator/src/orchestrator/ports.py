@@ -2,8 +2,9 @@
 
 from typing import Any, Protocol
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict
 
+from contracts.investigation import InvestigationRequest, InvestigationResponse
 from orchestrator.domain import ChangeInput, ClassificationResult, RegulatoryContext
 
 
@@ -13,18 +14,6 @@ class DependencyUnavailable(Exception):
     Recoverable: the workflow records it and ends in PENDING_REVIEW or ERROR, never as
     NOT_RELEVANT.
     """
-
-
-class InvestigationResult(BaseModel):
-    """Browser service output (contract finalized in Phase 4). References only."""
-
-    model_config = ConfigDict(frozen=True)
-
-    status: str = Field(min_length=1)
-    screenshot_refs: list[str] = []
-    discovered_urls: list[str] = []
-    document_refs: list[str] = Field(default=[], max_length=10)  # CLAUDE.md §6 resource limit
-    extracted_content_ref: str | None = None
 
 
 class ScreeningResult(BaseModel):
@@ -53,7 +42,7 @@ class Classifier(Protocol):
 
 
 class Investigator(Protocol):
-    async def investigate(self, change: ChangeInput, execution_id: str) -> InvestigationResult: ...
+    async def investigate(self, request: InvestigationRequest) -> InvestigationResponse: ...
 
 
 class DocumentScreener(Protocol):
@@ -65,10 +54,10 @@ class AssessmentStore(Protocol):
 
 
 class UnavailableInvestigator:
-    """Until the browser service exists (Phase 4): every investigation is unavailable."""
+    """Used when BROWSER_URL is not configured: every investigation is unavailable."""
 
-    async def investigate(self, change: ChangeInput, execution_id: str) -> InvestigationResult:
-        raise DependencyUnavailable("browser service not implemented yet (Phase 4)")
+    async def investigate(self, request: InvestigationRequest) -> InvestigationResponse:
+        raise DependencyUnavailable("browser service not configured (BROWSER_URL)")
 
 
 class UnavailableScreener:

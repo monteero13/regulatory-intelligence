@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, HttpUrl, SecretStr, model_validator
 
 from common.settings import BaseServiceSettings
 
@@ -21,6 +21,11 @@ class OrchestratorSettings(BaseServiceSettings):
     message_retry_delay_seconds: float = Field(default=10, ge=0, le=600)
     node_timeout_seconds: float = Field(default=120, gt=0, le=1_800)
     node_max_attempts: int = Field(default=3, ge=1, le=5)
+
+    # Browser service (Phase 4). Unset: investigations are unavailable -> PENDING_REVIEW.
+    browser_url: HttpUrl | None = None
+    # Above the browser's own INVESTIGATION_TIMEOUT_SECONDS (180 by default).
+    browser_timeout_seconds: float = Field(default=240, gt=0, le=1_800)
 
     # "mcp" is reserved for the MongoDB MCP adapter (pending the real server's contract).
     knowledge_provider: Literal["static", "mcp"] = "static"

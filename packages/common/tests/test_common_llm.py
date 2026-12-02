@@ -2,7 +2,7 @@ import pytest
 from langchain_openai import AzureChatOpenAI
 from pydantic import HttpUrl, SecretStr, ValidationError
 
-from orchestrator.llm import LLMSettings, build_chat_model
+from common.llm import LLMSettings, build_chat_model
 
 ENDPOINT = HttpUrl("https://my-resource.openai.azure.com/")
 

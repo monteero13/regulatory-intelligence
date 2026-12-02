@@ -7,10 +7,10 @@ import asyncio
 
 import pytest
 
+from common.llm import LLMSettings, build_chat_model
 from contracts import ClassificationStatus
 from orchestrator.classifier import RelevanceClassifier, structured
 from orchestrator.domain import ChangeInput, ContextItem, ContextKind, RegulatoryContext
-from orchestrator.llm import LLMSettings, build_chat_model
 
 pytestmark = pytest.mark.llm_live
 

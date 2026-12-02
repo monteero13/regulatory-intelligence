@@ -78,6 +78,7 @@ services:
       RABBITMQ_URL: *rabbitmq-url
       POSTGRES_DSN: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
       WORKFLOW_CONSUMER_ENABLED: ${WORKFLOW_CONSUMER_ENABLED:-false}
+      BROWSER_URL: http://browser:8000
       KNOWLEDGE_PROVIDER: ${KNOWLEDGE_PROVIDER:-static}
       KNOWLEDGE_STATIC_PATH: /config/knowledge/example-context.json
       LLM_PROVIDER: ${LLM_PROVIDER:-}
@@ -94,13 +95,46 @@ services:
       postgres: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
 
+  # Official Playwright MCP server, pinned to the version whose contract is documented
+  # (docs/contracts/playwright-mcp-tools.json, ADR 0009). Isolated in-memory profile per session.
+  playwright-mcp:
+    image: mcr.microsoft.com/playwright/mcp:v0.0.86
+    command:
+      - --headless
+      - --browser=chromium
+      - --no-sandbox
+      - --isolated
+      - --host=0.0.0.0
+      - --port=8931
+      - --allowed-hosts=playwright-mcp:8931,localhost:8931,127.0.0.1:8931
+      - --output-max-size=52428800
+      - --timeout-navigation=30000
+    ports: ["127.0.0.1:8931:8931"]
+    restart: unless-stopped
+
   browser:
     build: { context: ., dockerfile: services/browser/Dockerfile }
     environment:
       <<: *app-env
       ARTIFACTS_DIR: /data/artifacts
+      PLAYWRIGHT_MCP_URL: http://playwright-mcp:8931/mcp
+      LLM_SELECTION_ENABLED: ${LLM_SELECTION_ENABLED:-false}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_API_VERSION: ${LLM_API_VERSION:-}
+      LLM_DEPLOYMENT: ${LLM_DEPLOYMENT:-}
     ports: ["127.0.0.1:8003:8000"]
     volumes: [artifacts-data:/data/artifacts]
+    restart: unless-stopped
+    depends_on: [playwright-mcp]
+
+  # Fixture regulatory site for integration/e2e tests: docker compose --profile test up -d
+  fixture-site:
+    image: nginx:1.27-alpine
+    profiles: [test]
+    volumes: ["./tests/fixtures/sites/regulator:/usr/share/nginx/html:ro"]
 
   documents:
     build: { context: ., dockerfile: services/documents/Dockerfile }

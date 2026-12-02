@@ -3,10 +3,17 @@ name = "browser"
 version = "0.1.0"
 description = "Playwright MCP investigation and evidence capture"
 requires-python = ">=3.13,<3.14"
-dependencies = ["common"]
+dependencies = [
+    # LLM fallback selection among deterministic candidates (ADR 0009).
+    "common[llm]",
+    "contracts",
+    # Official MCP client SDK: HTTP transport to the Playwright MCP sidecar.
+    "mcp>=2.3",
+]
 
 [tool.uv.sources]
 common = { workspace = true }
+contracts = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

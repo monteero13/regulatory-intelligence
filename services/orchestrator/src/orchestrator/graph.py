@@ -80,12 +80,8 @@ def build_graph(
     )
     # The classifier has its own timeout/retry budget per LLM call.
     graph.add_node("classify_relevance", nodes.classify_relevance, retry_policy=retry)
-    graph.add_node(
-        "investigate_change",
-        nodes.investigate_change,
-        retry_policy=retry,
-        timeout=node_timeout_seconds,
-    )
+    # Bounded by the browser client timeout (above the browser's own investigation budget).
+    graph.add_node("investigate_change", nodes.investigate_change, retry_policy=retry)
     graph.add_node("discover_documents", nodes.discover_documents)
     graph.add_node("screen_documents", nodes.screen_documents, retry_policy=retry)
     graph.add_node(AGGREGATE, nodes.aggregate_findings)

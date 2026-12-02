@@ -14,14 +14,15 @@ from orchestrator_fakes import (
     FakeScreener,
     change,
     classification,
+    investigation,
     nodes,
 )
 
 from contracts import ClassificationStatus as S
+from contracts.investigation import InvestigationResponse
 from orchestrator.domain import NextAction
 from orchestrator.graph import build_graph
 from orchestrator.nodes import WorkflowNodes
-from orchestrator.ports import InvestigationResult
 from orchestrator.runner import RunOutcome, WorkflowRunner
 from orchestrator.state import WorkflowStatus, execution_id_for
 
@@ -85,13 +86,11 @@ def test_ambiguous_with_browser_unavailable_is_pending_review() -> None:
 
 def test_ambiguous_investigation_with_relevant_document() -> None:
     store = FakeAssessments()
-    investigation = InvestigationResult(
-        status="COMPLETED", document_refs=["doc://a", "doc://a", "doc://b"]
-    )
+    found = investigation("doc://a", "doc://b")
     _run(
         nodes(
             classifier=FakeClassifier(classification(S.AMBIGUOUS, NextAction.INVESTIGATE)),
-            investigator=FakeInvestigator(investigation),
+            investigator=FakeInvestigator(found),
             screener=FakeScreener({"doc://a": False, "doc://b": True}),
             assessments=store,
         )
@@ -106,11 +105,11 @@ def test_ambiguous_investigation_with_relevant_document() -> None:
 
 def test_failed_document_does_not_stop_others_and_needs_review() -> None:
     store = FakeAssessments()
-    investigation = InvestigationResult(status="COMPLETED", document_refs=["doc://a", "doc://b"])
+    found = investigation("doc://a", "doc://b")
     _run(
         nodes(
             classifier=FakeClassifier(classification(S.RELEVANT, NextAction.SCREEN_DOCUMENTS)),
-            investigator=FakeInvestigator(investigation),
+            investigator=FakeInvestigator(found),
             screener=FakeScreener({"doc://a": None, "doc://b": False}),
             assessments=store,
         )
@@ -157,3 +156,51 @@ def test_large_diff_never_enters_state() -> None:
         graph.aget_state({"configurable": {"thread_id": execution_id_for("chg-1")}})
     )
     assert "Regulation text Regulation text" not in str(state.values)
+
+
+def test_investigation_request_carries_hints_and_ids() -> None:
+    investigator = FakeInvestigator(investigation(status="FAILED"))
+    store = FakeAssessments()
+    _run(
+        nodes(
+            classifier=FakeClassifier(classification(S.AMBIGUOUS, NextAction.INVESTIGATE)),
+            investigator=investigator,
+            assessments=store,
+        )
+    )
+    [request] = investigator.requests
+    assert request.execution_id == execution_id_for("chg-1")
+    assert request.account_id == "ana" and request.correlation_id == "corr-1"
+    assert "NOx limit: 3 mg/m3" in request.hints
+    assert _assessment(store)["final_result"]["status"] == S.PENDING_REVIEW  # FAILED investigation
+
+
+def test_investigation_summary_in_state_has_references_not_excerpts() -> None:
+    response = InvestigationResponse.model_validate(
+        {
+            "execution_id": "e",
+            "status": "COMPLETED",
+            "extracted": [
+                {
+                    "scenario": "MODAL",
+                    "page_url": "https://x",
+                    "depth": 0,
+                    "step": 2,
+                    "label": "Details",
+                    "excerpt": "LONG MODAL TEXT " * 100,
+                    "content_ref": "artifact://extracted/e/step-2.txt",
+                }
+            ],
+        }
+    )
+    store = FakeAssessments()
+    _run(
+        nodes(
+            classifier=FakeClassifier(classification(S.AMBIGUOUS, NextAction.INVESTIGATE)),
+            investigator=FakeInvestigator(response),
+            assessments=store,
+        )
+    )
+    stored = _assessment(store)["final_result"]["investigation"]
+    assert stored["extracted"][0]["content_ref"] == "artifact://extracted/e/step-2.txt"
+    assert "LONG MODAL TEXT" not in str(stored)
