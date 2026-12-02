@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from contracts import ClassificationStatus
+from contracts.investigation import InvestigationRequest, InvestigationResponse
 from orchestrator import noise
 from orchestrator.domain import (
     ChangeInput,
@@ -31,6 +32,9 @@ logger = logging.getLogger(__name__)
 MAX_CONTEXT_ITEMS = 50
 MAX_CONTEXT_CHARS = 1_000
 MAX_DOCUMENTS = 10  # CLAUDE.md §6: max resources per execution
+MAX_HINTS = 20
+MAX_HINT_CHARS = 500
+MAX_DISCOVERED_URLS = 20
 
 Update = dict[str, Any]
 
@@ -106,16 +110,23 @@ class WorkflowNodes:
         return {"classification": result.model_dump(mode="json")}
 
     async def investigate_change(self, state: WorkflowState) -> Update:
+        change = await self._change(state)
+        request = InvestigationRequest(
+            execution_id=state["execution_id"],
+            correlation_id=state["correlation_id"],
+            change_id=state["change_id"],
+            account_id=state["account_id"],
+            source_url=change.source_url,
+            hints=investigation_hints(change),
+        )
         try:
-            result = await self.investigator.investigate(
-                await self._change(state), state["execution_id"]
-            )
+            response = await self.investigator.investigate(request)
         except DependencyUnavailable as exc:
             return {
                 "investigation": {"status": "UNAVAILABLE"},
                 "errors": [_error("investigate_change", "unavailable", str(exc))],
             }
-        return {"investigation": result.model_dump(mode="json")}
+        return {"investigation": summarize_investigation(response)}
 
     async def discover_documents(self, state: WorkflowState) -> Update:
         refs = (state.get("investigation") or {}).get("document_refs") or []
@@ -171,6 +182,37 @@ class WorkflowNodes:
         )
         logger.info("Assessment persisted: %s", (state.get("final_result") or {}).get("status"))
         return {}
+
+
+def investigation_hints(change: ChangeInput) -> list[str]:
+    """Changed text fragments (+ monitoring summary) that guide element selection."""
+    fragments = [f for f in noise.changed_fragments(change.diff or "") if f]
+    if change.summary:
+        fragments.insert(0, change.summary)
+    unique = list(dict.fromkeys(f[:MAX_HINT_CHARS] for f in fragments))
+    return unique[:MAX_HINTS]
+
+
+def summarize_investigation(response: InvestigationResponse) -> dict[str, Any]:
+    """References and metadata only: excerpts stay in the response/artifacts, not in state."""
+    return {
+        "status": response.status,
+        "error": response.error,
+        "selection": response.selection,
+        "screenshot_refs": [s.storage_ref for s in response.screenshots],
+        "extracted": [
+            {
+                "scenario": e.scenario,
+                "page_url": e.page_url,
+                "label": e.label,
+                "content_ref": e.content_ref,
+            }
+            for e in response.extracted
+        ],
+        "document_refs": response.document_refs,
+        "discovered_urls": response.discovered_urls[:MAX_DISCOVERED_URLS],
+        "navigation_steps": len(response.navigation),
+    }
 
 
 def decide(state: WorkflowState) -> tuple[ClassificationStatus, str]:

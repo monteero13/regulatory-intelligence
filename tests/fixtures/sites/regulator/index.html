@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Example Regulator — Emissions</title>
+  <style>
+    #modal { display: none; position: fixed; inset: 20% 20%; background: #fff; border: 2px solid #333; padding: 1em; }
+    #modal.open { display: block; }
+    #diagram-detail { min-height: 2em; }
+  </style>
+</head>
+<body>
+  <h1>Emission limits for combustion plants</h1>
+  <p>Test fixture for browser investigation (modal, diagram, dedicated page).</p>
+
+  <section id="modal-scenario">
+    <h2>Amendment 2026/14</h2>
+    <button id="open-amendment" onclick="document.getElementById('modal').classList.add('open')">View amendment details</button>
+    <div id="modal" role="dialog" aria-label="Amendment 2026/14 details">
+      <h3>Amendment 2026/14 details</h3>
+      <p>The NOx limit for gas boilers is reduced from 5 mg/m3 to 3 mg/m3.</p>
+      <a href="/docs/amendment-2026-14.pdf">Amendment 2026/14 (PDF)</a>
+      <button onclick="document.getElementById('modal').classList.remove('open')">Close</button>
+    </div>
+  </section>
+
+  <section id="diagram-scenario">
+    <h2>Compliance timeline</h2>
+    <svg width="420" height="80" role="img" aria-label="Compliance timeline diagram">
+      <g id="phase-1" role="button" tabindex="0" aria-label="Phase 1: 2027"
+         onclick="document.getElementById('diagram-detail').textContent='Phase 1 (2027): new plants must comply with 3 mg/m3.'">
+        <rect x="10" y="20" width="180" height="40" fill="#9cf"></rect>
+        <text x="30" y="45">Phase 1: 2027</text>
+      </g>
+      <g id="phase-2" role="button" tabindex="0" aria-label="Phase 2: 2029"
+         onclick="document.getElementById('diagram-detail').textContent='Phase 2 (2029): existing plants must comply.'">
+        <rect x="220" y="20" width="180" height="40" fill="#fc9"></rect>
+        <text x="240" y="45">Phase 2: 2029</text>
+      </g>
+    </svg>
+    <p id="diagram-detail" aria-live="polite"></p>
+  </section>
+
+  <section id="page-scenario">
+    <h2>Guidance</h2>
+    <a href="/detail.html">Read the full implementation guidance</a>
+  </section>
+</body>
+</html>

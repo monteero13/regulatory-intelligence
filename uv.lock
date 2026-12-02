@@ -128,11 +128,17 @@ name = "browser"
 version = "0.1.0"
 source = { editable = "services/browser" }
 dependencies = [
-    { name = "common" },
+    { name = "common", extra = ["llm"] },
+    { name = "contracts" },
+    { name = "mcp" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "common", editable = "packages/common" }]
+requires-dist = [
+    { name = "common", extras = ["llm"], editable = "packages/common" },
+    { name = "contracts", editable = "packages/contracts" },
+    { name = "mcp", specifier = ">=2.3" },
+]
 
 [[package]]
 name = "certifi"
@@ -243,6 +249,10 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+llm = [
+    { name = "langchain" },
+    { name = "langchain-openai" },
+]
 mongo = [
     { name = "pymongo" },
 ]
@@ -257,12 +267,14 @@ rabbitmq = [
 requires-dist = [
     { name = "aio-pika", marker = "extra == 'rabbitmq'", specifier = ">=9.5" },
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "langchain", marker = "extra == 'llm'", specifier = ">=1.5" },
+    { name = "langchain-openai", marker = "extra == 'llm'", specifier = ">=1.0" },
     { name = "psycopg", extras = ["binary"], marker = "extra == 'postgres'", specifier = ">=3.2" },
     { name = "pydantic-settings", specifier = ">=2.9" },
     { name = "pymongo", marker = "extra == 'mongo'", specifier = ">=4.13" },
     { name = "uvicorn", specifier = ">=0.34" },
 ]
-provides-extras = ["mongo", "postgres", "rabbitmq"]
+provides-extras = ["mongo", "postgres", "rabbitmq", "llm"]
 
 [[package]]
 name = "contracts"
@@ -883,10 +895,9 @@ name = "orchestrator"
 version = "0.1.0"
 source = { editable = "services/orchestrator" }
 dependencies = [
-    { name = "common", extra = ["mongo", "postgres", "rabbitmq"] },
+    { name = "common", extra = ["llm", "mongo", "postgres", "rabbitmq"] },
     { name = "contracts" },
-    { name = "langchain" },
-    { name = "langchain-openai" },
+    { name = "httpx" },
     { name = "langgraph" },
     { name = "langgraph-checkpoint-postgres" },
     { name = "mcp" },
@@ -894,10 +905,9 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "common", extras = ["mongo", "postgres", "rabbitmq"], editable = "packages/common" },
+    { name = "common", extras = ["mongo", "postgres", "rabbitmq", "llm"], editable = "packages/common" },
     { name = "contracts", editable = "packages/contracts" },
-    { name = "langchain", specifier = ">=1.5" },
-    { name = "langchain-openai", specifier = ">=1.0" },
+    { name = "httpx", specifier = ">=0.28" },
     { name = "langgraph", specifier = ">=1.0" },
     { name = "langgraph-checkpoint-postgres", specifier = ">=3.0" },
     { name = "mcp", specifier = ">=2.3" },

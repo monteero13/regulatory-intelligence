@@ -2,7 +2,7 @@
 
 LangGraph regulatory workflow (Phase 3) and relevance classification with the MongoDB MCP knowledge adapter (Phase 2). Calls `browser` and `documents` over versioned HTTP (ADR 0002). Must not implement browser automation.
 
-Status: Phase 3 workflow implemented ([ADR 0008](../../docs/decisions/0008-langgraph-workflow.md)): LangGraph graph with PostgreSQL checkpoints, `change.normalized` consumer, `assessments` persistence. Classification per [ADR 0007](../../docs/decisions/0007-relevance-classification.md). Pending: knowledge MCP adapter (static example knowledge meanwhile), browser (Phase 4) and documents (Phase 5) clients — investigations end in `PENDING_REVIEW` until then.
+Status: Phase 3 workflow implemented ([ADR 0008](../../docs/decisions/0008-langgraph-workflow.md)): LangGraph graph with PostgreSQL checkpoints, `change.normalized` consumer, `assessments` persistence. Classification per [ADR 0007](../../docs/decisions/0007-relevance-classification.md). Investigations call the browser service over HTTP (`browser_client.py`, [ADR 0009](../../docs/decisions/0009-browser-investigation.md)). Pending: knowledge MCP adapter (static example knowledge meanwhile) and the documents client (Phase 5).
 
 | Module | Responsibility |
 |---|---|
@@ -18,7 +18,8 @@ Status: Phase 3 workflow implemented ([ADR 0008](../../docs/decisions/0008-langg
 | `consumer.py` | RabbitMQ topology, `change.normalized` consumer, bounded retries |
 | `repository.py` | read `changes`, write `assessments` |
 | `knowledge.py` | static knowledge provider (dev/e2e) |
-| `ports.py` | node dependencies; unavailable browser/documents stand-ins |
+| `ports.py` | node dependencies; unavailable stand-ins when a service is not configured |
+| `browser_client.py` | HTTP client for `POST /v1/investigations` |
 
 ## Configuration
 
@@ -40,6 +41,7 @@ Status: Phase 3 workflow implemented ([ADR 0008](../../docs/decisions/0008-langg
 | `MESSAGE_MAX_ATTEMPTS` / `MESSAGE_RETRY_DELAY_SECONDS` | no | 3 / 10 — consumer-level retries before DLQ |
 | `NODE_TIMEOUT_SECONDS` / `NODE_MAX_ATTEMPTS` | no | 120 / 3 — per-node timeout and in-graph retries |
 | `CONSUMER_PREFETCH` / `DELIVERY_LIMIT` | no | 1 / 5 |
+| `BROWSER_URL` / `BROWSER_TIMEOUT_SECONDS` | no | unset / 240 — unset: investigations end in `PENDING_REVIEW` |
 
 ## Inspecting the knowledge MCP server
 

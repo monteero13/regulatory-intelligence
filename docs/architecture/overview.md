@@ -6,7 +6,7 @@
 |---|---|---|---|
 | ingestion | PageCrawl polling, normalization, persistence of detected changes, event publishing | MongoDB, RabbitMQ, PageCrawl | classify changes |
 | orchestrator | LangGraph workflow, noise filtering, classification, routing, aggregation; MongoDB MCP knowledge adapter | MongoDB, PostgreSQL, RabbitMQ, browser (HTTP), documents (HTTP), LLM | automate browsers |
-| browser | Playwright MCP investigation (modal, diagram, dedicated page), screenshots, document discovery | artifact storage | extract documents |
+| browser | Playwright MCP investigation (modal, diagram, dedicated page), screenshots, document discovery (ADR 0009) | Playwright MCP sidecar, artifact storage, LLM (optional fallback) | extract documents |
 | documents | PDF retrieval, validation, PyMuPDF screening | MongoDB, artifact storage | poll PageCrawl |
 
 Services never import each other; shared code lives in `packages/contracts` (stable contracts) and `packages/common` (settings, logging, health app, readiness checks).

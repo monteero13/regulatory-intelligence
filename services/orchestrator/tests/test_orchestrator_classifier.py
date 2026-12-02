@@ -6,6 +6,7 @@ import pytest
 from langchain_core.messages import BaseMessage
 from pydantic import SecretStr
 
+from common.llm import LLMSettings, build_chat_model
 from contracts import ClassificationStatus
 from orchestrator.classifier import LLMClassification, RelevanceClassifier
 from orchestrator.domain import (
@@ -16,7 +17,6 @@ from orchestrator.domain import (
     NextAction,
     RegulatoryContext,
 )
-from orchestrator.llm import LLMSettings, build_chat_model
 from orchestrator.prompts.classify_relevance import PROMPT_VERSION, build_messages
 
 CHANGE = ChangeInput(

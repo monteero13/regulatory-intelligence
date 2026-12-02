@@ -4,12 +4,10 @@ version = "0.1.0"
 description = "LangGraph regulatory workflow execution and decisions"
 requires-python = ">=3.13,<3.14"
 dependencies = [
-    "common[mongo,postgres,rabbitmq]",
+    "common[mongo,postgres,rabbitmq,llm]",
     "contracts",
-    # Provider-agnostic chat models (init_chat_model) + structured output.
-    "langchain>=1.5",
-    # LangChain integration for the confirmed provider, Azure OpenAI (AzureChatOpenAI).
-    "langchain-openai>=1.0",
+    # HTTP client for the browser/documents services (ADR 0002).
+    "httpx>=0.28",
     # Workflow orchestration (ADR 0008) and its PostgreSQL checkpointer.
     "langgraph>=1.0",
     "langgraph-checkpoint-postgres>=3.0",

@@ -4,19 +4,21 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any
 
 import aio_pika
+import httpx
 from fastapi import FastAPI
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from pymongo import AsyncMongoClient
 
 from common.app import create_app
 from common.checks import mongo_check, postgres_check, rabbitmq_check
+from common.llm import LLMSettings, build_chat_model
+from orchestrator.browser_client import HttpInvestigator
 from orchestrator.classifier import RelevanceClassifier, structured
 from orchestrator.consumer import ChangeConsumer, declare_topology
 from orchestrator.graph import build_graph
 from orchestrator.knowledge import StaticKnowledgeProvider
-from orchestrator.llm import LLMSettings, build_chat_model
 from orchestrator.nodes import WorkflowNodes
-from orchestrator.ports import UnavailableInvestigator, UnavailableScreener
+from orchestrator.ports import Investigator, UnavailableInvestigator, UnavailableScreener
 from orchestrator.repository import MongoAssessmentStore, MongoChangeReader
 from orchestrator.runner import WorkflowRunner
 from orchestrator.settings import OrchestratorSettings
@@ -86,7 +88,7 @@ async def _build_runner(settings: OrchestratorSettings, stack: AsyncExitStack) -
             max_attempts=llm.max_attempts,
             max_diff_chars=llm.max_diff_chars,
         ),
-        investigator=UnavailableInvestigator(),
+        investigator=await _investigator(settings, stack),
         screener=UnavailableScreener(),
         assessments=MongoAssessmentStore(db),
     )
@@ -97,3 +99,14 @@ async def _build_runner(settings: OrchestratorSettings, stack: AsyncExitStack) -
         max_attempts=settings.node_max_attempts,
     )
     return WorkflowRunner(graph)
+
+
+async def _investigator(settings: OrchestratorSettings, stack: AsyncExitStack) -> Investigator:
+    if settings.browser_url is None:
+        logger.warning("BROWSER_URL not set: investigations will end in PENDING_REVIEW")
+        return UnavailableInvestigator()
+    http = httpx.AsyncClient(
+        base_url=str(settings.browser_url), timeout=settings.browser_timeout_seconds
+    )
+    stack.push_async_callback(http.aclose)
+    return HttpInvestigator(http)
