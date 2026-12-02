@@ -54,3 +54,40 @@ def test_azure_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = LLMSettings()
     assert settings.deployment is None
     assert settings.api_key is not None
+
+
+def test_usage_metrics_callback_counts_calls_tokens_and_cost() -> None:
+    from uuid import uuid4
+
+    from langchain_core.messages import AIMessage
+    from langchain_core.outputs import ChatGeneration, LLMResult
+    from prometheus_client import REGISTRY
+
+    from common.llm import UsageMetrics
+
+    def value(name: str, **labels: str) -> float:
+        return REGISTRY.get_sample_value(name, labels) or 0.0
+
+    model = f"test:{uuid4().hex[:6]}"
+    usage = UsageMetrics(model, input_cost_per_1k=1.0, output_cost_per_1k=2.0)
+    run = uuid4()
+    usage.on_chat_model_start({}, [], run_id=run)
+    message = AIMessage(
+        "ok", usage_metadata={"input_tokens": 1000, "output_tokens": 500, "total_tokens": 1500}
+    )
+    usage.on_llm_end(LLMResult(generations=[[ChatGeneration(message=message)]]), run_id=run)
+    usage.on_llm_error(RuntimeError("x"), run_id=uuid4())
+
+    assert value("ri_llm_calls_total", model=model, outcome="ok") == 1
+    assert value("ri_llm_calls_total", model=model, outcome="error") == 1
+    assert value("ri_llm_tokens_total", model=model, kind="input") == 1000
+    assert value("ri_llm_tokens_total", model=model, kind="output") == 500
+    assert value("ri_llm_cost_total", model=model) == 2.0  # 1000*1/1000 + 500*2/1000
+    assert value("ri_llm_call_duration_seconds_count", model=model) == 1
+
+
+def test_built_model_carries_usage_callback() -> None:
+    from common.llm import UsageMetrics
+
+    model = build_chat_model(_azure())
+    assert any(isinstance(c, UsageMetrics) for c in (model.callbacks or []))  # type: ignore[union-attr]

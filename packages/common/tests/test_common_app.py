@@ -60,3 +60,11 @@ def test_correlation_id_propagated() -> None:
 def test_correlation_id_generated_when_missing() -> None:
     client = TestClient(create_app(_settings()))
     assert client.get("/health").headers[CORRELATION_HEADER]
+
+
+def test_metrics_endpoint_exposes_http_metrics_by_route_template() -> None:
+    client = TestClient(create_app(_settings()))
+    client.get("/health")
+    body = client.get("/metrics").text
+    assert 'ri_http_requests_total{method="GET",route="/health",status="200"}' in body
+    assert "ri_http_request_duration_seconds_bucket" in body

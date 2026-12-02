@@ -134,6 +134,18 @@ services:
       mongodb: { condition: service_healthy }
       playwright-mcp: { condition: service_started }
 
+  # Metrics and alert evaluation (ADR 0012). UI: http://localhost:9090 (Alerts tab).
+  prometheus:
+    image: prom/prometheus:v3.15.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+    volumes:
+      - ./infrastructure/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    ports: ["127.0.0.1:9090:9090"]
+    restart: unless-stopped
+
   # Fixture regulatory site for integration/e2e tests: docker compose --profile test up -d
   fixture-site:
     image: nginx:1.27-alpine
@@ -166,3 +178,4 @@ volumes:
   pg-data:
   rabbitmq-data:
   artifacts-data:
+  prometheus-data:

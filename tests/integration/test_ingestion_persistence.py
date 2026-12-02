@@ -125,7 +125,11 @@ def test_relay_publishes_pending_events_once() -> None:
         connection = await aio_pika.connect(_amqp_url())
         try:
             channel = await connection.channel(publisher_confirms=True, on_return_raises=True)
-            exchange = await declare_exchange(channel)
+            # Isolated exchange: publishing to the real `ri.events` would leave test events in
+            # the orchestrator's queue of the dev stack.
+            exchange = await channel.declare_exchange(
+                f"test.events.{uuid4().hex[:8]}", aio_pika.ExchangeType.TOPIC, auto_delete=True
+            )
             queue = await channel.declare_queue(exclusive=True, auto_delete=True)
             await queue.bind(exchange, routing_key="change.normalized")
 

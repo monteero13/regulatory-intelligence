@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -9,6 +10,7 @@ from fastapi import FastAPI, HTTPException
 from pymongo import AsyncMongoClient
 
 from browser.investigator import Investigator
+from browser.metrics import INVESTIGATION_SECONDS, INVESTIGATIONS
 from browser.playwright import CONTRACT_VERSION, PlaywrightUnavailable, open_session
 from browser.repository import InvestigationStore
 from browser.selector import PROMPT_VERSION, LLMCandidateSelector, structured
@@ -60,18 +62,23 @@ def build_app(settings: BrowserSettings | None = None) -> FastAPI:
             change_id=request.change_id,
             account_id=request.account_id,
         ):
+            started = time.monotonic()
             try:
                 async with asyncio.timeout(settings.investigation_timeout_seconds):
                     async with open_session(mcp_url, settings.mcp_call_timeout_seconds) as browser:
                         result = await investigator.run(browser, request)
                         server, calls = browser.server, browser.calls
             except PlaywrightUnavailable as exc:
+                INVESTIGATIONS.labels("UNAVAILABLE", "none").inc()
                 logger.exception("Playwright MCP unavailable")
                 raise HTTPException(503, "browser backend unavailable") from exc
             except TimeoutError as exc:
+                INVESTIGATIONS.labels("TIMEOUT", "none").inc()
                 logger.exception("Investigation timed out")
                 raise HTTPException(504, "investigation timed out") from exc
 
+            INVESTIGATIONS.labels(result.status, result.selection).inc()
+            INVESTIGATION_SECONDS.observe(time.monotonic() - started)
             used_llm = result.selection == "llm" and selector is not None
             result = result.model_copy(
                 update={

@@ -100,3 +100,23 @@ def test_history_failure_never_changes_message_handling() -> None:
     message = FakeMessage(_body())
     asyncio.run(_consumer(FakeRunner(), FakeHistory(fail=True)).handle(message))  # type: ignore[arg-type]
     assert message.acked
+
+
+def _handle(consumer: ChangeConsumer, message: FakeMessage) -> None:
+    asyncio.run(consumer.handle(message))  # type: ignore[arg-type]
+
+
+def test_runs_are_counted_by_outcome() -> None:
+    from prometheus_client import REGISTRY
+
+    def count(outcome: str) -> float:
+        labels = {"outcome": outcome}
+        return REGISTRY.get_sample_value("ri_orchestrator_workflow_runs_total", labels) or 0
+
+    before_ok, before_failed, before_bad = count("COMPLETED"), count("FAILED"), count("UNREADABLE")
+    _handle(_consumer(FakeRunner(), FakeHistory()), FakeMessage(_body()))
+    _handle(_consumer(FakeRunner(RuntimeError("x")), FakeHistory()), FakeMessage(_body()))
+    _handle(_consumer(FakeRunner(), FakeHistory()), FakeMessage(b"not json"))
+    assert count("COMPLETED") == before_ok + 1
+    assert count("FAILED") == before_failed + 1
+    assert count("UNREADABLE") == before_bad + 1

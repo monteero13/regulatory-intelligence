@@ -134,3 +134,29 @@ def test_failing_page_does_not_stop_other_pages() -> None:
     )
     assert stored == 1
     assert changes.saved[0][0].pagecrawl_page_id == 2
+
+
+def test_stored_changes_and_failures_are_counted() -> None:
+    from prometheus_client import REGISTRY
+
+    def value(name: str, **labels: str) -> float:
+        return REGISTRY.get_sample_value(name, labels) or 0.0
+
+    stored_before = value("ri_ingestion_changes_stored_total", account="metrics-acc")
+    failures_before = value("ri_ingestion_poll_failures_total", scope="account")
+    requests_before = value(
+        "ri_ingestion_pagecrawl_requests_total", operation="list_pages", status="200"
+    )
+    asyncio.run(
+        _worker(
+            FakeAccounts("metrics-acc", "broken"),
+            FakeChanges(),
+            failing_tokens=frozenset({"tok-broken"}),
+        ).poll_once()
+    )
+    assert value("ri_ingestion_changes_stored_total", account="metrics-acc") == stored_before + 3
+    assert value("ri_ingestion_poll_failures_total", scope="account") == failures_before + 1
+    assert (
+        value("ri_ingestion_pagecrawl_requests_total", operation="list_pages", status="200")
+        == requests_before + 1
+    )

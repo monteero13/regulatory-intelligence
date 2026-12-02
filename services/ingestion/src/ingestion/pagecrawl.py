@@ -6,12 +6,15 @@ changes do not break ingestion.
 
 import asyncio
 import logging
+import time
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 from pydantic import BaseModel, ConfigDict, SecretStr, field_validator
+
+from ingestion.metrics import PAGECRAWL_REQUESTS, PAGECRAWL_SECONDS
 
 logger = logging.getLogger(__name__)
 
@@ -76,24 +79,28 @@ class PageCrawlClient:
         self._sleep = sleep
 
     async def list_pages(self) -> list[PageCrawlPage]:
-        response = await self._get("/api/pages", {"folder": "*"})
+        response = await self._get("list_pages", "/api/pages", {"folder": "*"})
         return [PageCrawlPage.model_validate(item) for item in response.json()]
 
     async def get_history(self, page_id: int, take: int) -> PageCrawlHistory:
-        response = await self._get(f"/api/pages/{page_id}/history", {"simple": 1, "take": take})
+        response = await self._get(
+            "history", f"/api/pages/{page_id}/history", {"simple": 1, "take": take}
+        )
         return PageCrawlHistory.model_validate(response.json())
 
     async def get_diff_patch(self, page_id: int, check_id: int) -> str | None:
         """Plain-text patch against the previous check, or None when PageCrawl has none (404)."""
         try:
-            response = await self._get(f"/api/pages/{page_id}/checks/{check_id}/diff.patch", {})
+            response = await self._get(
+                "diff", f"/api/pages/{page_id}/checks/{check_id}/diff.patch", {}
+            )
         except PageCrawlError as exc:
             if exc.status_code == 404:
                 return None
             raise
         return response.text
 
-    async def _get(self, path: str, params: dict[str, Any]) -> httpx.Response:
+    async def _get(self, operation: str, path: str, params: dict[str, Any]) -> httpx.Response:
         if self._workspace_id is not None:
             params = params | {"workspace_id": self._workspace_id}
         headers = {
@@ -101,13 +108,17 @@ class PageCrawlClient:
             "Accept": "application/json",
         }
         for attempt in range(self._max_retries + 1):
+            started = time.monotonic()
             try:
                 response = await self._http.get(path, params=params, headers=headers)
             except httpx.TransportError as exc:
+                PAGECRAWL_REQUESTS.labels(operation, "transport_error").inc()
                 if attempt == self._max_retries:
                     raise PageCrawlError(f"GET {path} failed: {exc!r}") from exc
                 await self._sleep(self._backoff * 2**attempt)
                 continue
+            PAGECRAWL_SECONDS.labels(operation).observe(time.monotonic() - started)
+            PAGECRAWL_REQUESTS.labels(operation, str(response.status_code)).inc()
 
             if response.is_success:
                 return response

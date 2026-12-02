@@ -56,6 +56,7 @@ Read-only (`initialize` + `list_tools`). The output documents the server's real 
 ## Endpoints
 
 - `GET /health` — liveness.
+- `GET /metrics` — Prometheus metrics (ADR 0012).
 - `GET /ready` — MongoDB, PostgreSQL and RabbitMQ reachable.
 - `GET /v1/traces/{change_id}` — everything recorded for a change across services ([ADR 0011](../../docs/decisions/0011-traceability.md)); internal diagnostics only.
 

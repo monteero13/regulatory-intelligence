@@ -1,0 +1,71 @@
+# Alert rules (ADR 0012). Tested with: promtool test rules alerts_test.yml
+groups:
+  - name: availability
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.job }} is not reachable"
+          description: "Prometheus cannot scrape {{ $labels.job }} ({{ $labels.instance }})."
+
+  - name: messaging
+    rules:
+      - alert: DeadLetterQueueNotEmpty
+        expr: rabbitmq_detailed_queue_messages{queue=~".+\\.dlq"} > 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "Dead-lettered messages in {{ $labels.queue }}"
+          description: "{{ $value }} message(s) could not be processed. Inspect the DLQ and the execution history (GET /v1/traces/{change_id})."
+      - alert: QueueBacklog
+        expr: rabbitmq_detailed_queue_messages_ready{queue!~".+\\.dlq"} > 100
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "Backlog in {{ $labels.queue }}"
+          description: "{{ $value }} messages waiting for 15 minutes (consumer disabled or too slow?)."
+      - alert: OutboxBacklog
+        expr: ri_ingestion_outbox_pending > 100
+        for: 15m
+        labels: { severity: warning }
+        annotations:
+          summary: "Ingestion outbox not draining"
+          description: "{{ $value }} events not published to RabbitMQ for 15 minutes."
+
+  - name: processing
+    rules:
+      - alert: PageCrawlPollingFailing
+        expr: increase(ri_ingestion_poll_failures_total[30m]) > 3
+        labels: { severity: warning }
+        annotations:
+          summary: "PageCrawl polling failing ({{ $labels.scope }})"
+          description: "{{ $value }} polling failures in 30 minutes."
+      - alert: WorkflowRunsFailing
+        expr: increase(ri_orchestrator_workflow_runs_total{outcome=~"FAILED|UNREADABLE"}[15m]) > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "Workflow runs failing ({{ $labels.outcome }})"
+          description: "{{ $value }} failed workflow run(s) in 15 minutes."
+      - alert: AssessmentsInError
+        expr: increase(ri_orchestrator_assessments_total{status="ERROR"}[1h]) > 5
+        labels: { severity: warning }
+        annotations:
+          summary: "Changes ending in ERROR"
+          description: "{{ $value }} assessments with status ERROR in 1 hour (knowledge or LLM unavailable?)."
+      - alert: LLMCallsFailing
+        expr: increase(ri_llm_calls_total{outcome="error"}[15m]) > 3
+        labels: { severity: warning }
+        annotations:
+          summary: "LLM errors on {{ $labels.job }} ({{ $labels.model }})"
+          description: "{{ $value }} failed LLM calls in 15 minutes."
+      - alert: PlaywrightMCPErrorRate
+        expr: |
+          sum(rate(ri_browser_mcp_calls_total{ok="false"}[15m]))
+            / sum(rate(ri_browser_mcp_calls_total[15m])) > 0.5
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "More than half of Playwright MCP calls failing"
+          description: "Error ratio {{ $value | humanizePercentage }} over 15 minutes."

@@ -9,6 +9,7 @@ from uuid import UUID
 from common.log import trace_context
 from contracts import ChangeNormalizedV1, EventEnvelope
 from ingestion.accounts import PageCrawlAccount
+from ingestion.metrics import CHANGES_STORED, POLL_FAILURES
 from ingestion.normalize import DetectedChange, change_id_for, is_change, normalize, to_event
 from ingestion.pagecrawl import PageCrawlClient, PageCrawlPage
 
@@ -51,6 +52,7 @@ class PollingWorker:
                 try:
                     stored += await self._poll_account(account)
                 except Exception:
+                    POLL_FAILURES.labels("account").inc()
                     logger.exception("Polling account failed")
         return stored
 
@@ -61,6 +63,7 @@ class PollingWorker:
             try:
                 stored += await self._poll_page(account.account_id, client, page)
             except Exception:
+                POLL_FAILURES.labels("page").inc()
                 logger.exception("Polling page %s failed", page.id)
         return stored
 
@@ -80,6 +83,7 @@ class PollingWorker:
             with trace_context(change_id=str(change.change_id)):
                 if await self._changes.save_with_event(change, to_event(change)):
                     stored += 1
+                    CHANGES_STORED.labels(account_id).inc()
                     logger.info("Stored change for page %s check %s", page.id, check.id)
         return stored
 
@@ -89,5 +93,6 @@ class PollingWorker:
                 stored = await self.poll_once()
                 logger.info("Polling cycle finished: %d new changes", stored)
             except Exception:
+                POLL_FAILURES.labels("cycle").inc()
                 logger.exception("Polling cycle failed")
             await asyncio.sleep(interval_seconds)
