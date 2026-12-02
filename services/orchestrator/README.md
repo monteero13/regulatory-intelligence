@@ -21,10 +21,12 @@ Phase 2 status: deterministic noise filter and LLM classifier implemented and te
 | `MONGODB_URI` | yes | business database (`ri_business`) |
 | `POSTGRES_DSN` | yes | LangGraph checkpoints |
 | `RABBITMQ_URL` | yes | event broker |
-| `LLM_PROVIDER` / `LLM_MODEL` | for classification | `init_chat_model` provider and model; install the provider's LangChain package |
-| `LLM_BASE_URL` / `LLM_API_KEY` | provider-dependent | |
+| `LLM_PROVIDER` / `LLM_MODEL` | for classification | `azure_openai` (langchain-openai installed); other providers need their LangChain package |
+| `LLM_BASE_URL` / `LLM_API_KEY` | provider-dependent | Azure: resource endpoint `https://<resource>.openai.azure.com/` |
+| `LLM_API_VERSION` / `LLM_DEPLOYMENT` | Azure: version required | deployment defaults to `LLM_MODEL` |
 | `LLM_TIMEOUT_SECONDS` / `LLM_MAX_ATTEMPTS` / `LLM_MAX_DIFF_CHARS` | no | 60 / 2 / 12000 |
 | `KNOWLEDGE_MCP_URL` / `KNOWLEDGE_MCP_TOKEN` | for knowledge access | private HTTP MCP server; token optional |
+| `KNOWLEDGE_DATABASE` | for knowledge access | knowledge database name |
 
 ## Inspecting the knowledge MCP server
 
@@ -43,6 +45,7 @@ Read-only (`initialize` + `list_tools`). The output documents the server's real 
 
 ```bash
 uv run pytest services/orchestrator
+uv run --env-file .env pytest -m llm_live tests/integration -v   # one real LLM call
 uv run --package orchestrator uvicorn orchestrator.main:build_app --factory --reload   # needs env vars
 docker build -f services/orchestrator/Dockerfile -t ri-orchestrator .
 docker compose up orchestrator

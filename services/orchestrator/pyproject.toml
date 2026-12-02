@@ -6,9 +6,10 @@ requires-python = ">=3.13,<3.14"
 dependencies = [
     "common[mongo,postgres,rabbitmq]",
     "contracts",
-    # Provider-agnostic chat models (init_chat_model) + structured output. The provider's
-    # integration package (e.g. langchain-openai) is added once the provider is confirmed.
+    # Provider-agnostic chat models (init_chat_model) + structured output.
     "langchain>=1.5",
+    # LangChain integration for the confirmed provider, Azure OpenAI (AzureChatOpenAI).
+    "langchain-openai>=1.0",
     # Official MCP client SDK: HTTP transport to the knowledge MCP server (ADR 0007).
     "mcp>=2.3",
 ]
