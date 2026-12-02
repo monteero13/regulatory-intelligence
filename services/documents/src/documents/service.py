@@ -10,6 +10,7 @@ from common.storage import ArtifactStore
 from contracts.screening import ScreeningRequest, ScreeningResponse, ScreeningStatus
 from documents.download import DocumentRejected, DownloadFailed
 from documents.extraction import Chunk, UnsupportedPdf, chunk_pages, extract_pages, select_chunks
+from documents.metrics import DOCUMENT_BYTES
 from documents.screener import PROMPT_VERSION, ScreeningFailed, Verdict
 
 logger = logging.getLogger(__name__)
@@ -80,6 +81,7 @@ class ScreeningService:
         except DownloadFailed as exc:
             return outcome(ScreeningStatus.FAILED, str(exc))
 
+        DOCUMENT_BYTES.observe(len(data))
         sha256 = hashlib.sha256(data).hexdigest()
         ref = self._store.put("documents", sha256, "document.pdf", data)
         identity: dict[str, Any] = {"document_sha256": sha256, "storage_ref": ref}

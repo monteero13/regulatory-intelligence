@@ -1,4 +1,5 @@
 import logging
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
@@ -13,6 +14,7 @@ from common.log import trace_context
 from common.storage import ArtifactStore
 from contracts.screening import ScreeningRequest, ScreeningResponse
 from documents.download import DocumentFetcher
+from documents.metrics import SCREENING_SECONDS, SCREENINGS
 from documents.repository import DocumentRepository
 from documents.screener import DocumentScreener, structured
 from documents.service import ScreeningService
@@ -69,7 +71,12 @@ def build_app(settings: DocumentsSettings | None = None) -> FastAPI:
             account_id=request.account_id,
         ):
             service: ScreeningService = http_request.app.state.service
+            started = time.monotonic()
             result = await service.screen(request)
+            SCREENINGS.labels(
+                result.status, str(result.relevant).lower(), str(result.reused).lower()
+            ).inc()
+            SCREENING_SECONDS.observe(time.monotonic() - started)
             logger.info(
                 "Screening %s relevant=%s reused=%s", result.status, result.relevant, result.reused
             )

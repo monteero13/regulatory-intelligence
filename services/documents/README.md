@@ -34,6 +34,7 @@ Downloads and validates documents discovered by the browser, extracts text per p
 ## Endpoints
 
 - `GET /health` — liveness.
+- `GET /metrics` — Prometheus metrics (ADR 0012).
 - `GET /ready` — MongoDB reachable and artifact directory writable.
 
 ## Commands

@@ -13,6 +13,7 @@ import aio_pika
 from pymongo.asynchronous.database import AsyncDatabase
 
 from common.log import trace_context
+from ingestion.metrics import EVENTS_PUBLISHED, OUTBOX_PENDING
 from ingestion.repository import OUTBOX
 
 EXCHANGE = "ri.events"
@@ -63,6 +64,7 @@ class OutboxRelay:
                 await self._outbox.update_one(
                     {"_id": doc["_id"]}, {"$set": {"published_at": datetime.now(UTC)}}
                 )
+                EVENTS_PUBLISHED.labels(doc["event_type"]).inc()
                 logger.info("Published %s %s", doc["event_type"], doc["_id"])
             published += 1
         return published
@@ -71,6 +73,7 @@ class OutboxRelay:
         while True:
             try:
                 await self.publish_pending()
+                OUTBOX_PENDING.set(await self._outbox.count_documents({"published_at": None}))
             except Exception:
                 # Kept in the outbox and retried next tick; failure is logged, not hidden.
                 logger.exception("Outbox publication failed")

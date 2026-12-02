@@ -38,6 +38,10 @@ Communication choices: [ADR 0002](../decisions/0002-service-communication.md). E
 
 `correlation_id` = `change_id` and `execution_id` = UUIDv5(`change_id`) across every service. `GET /v1/traces/{change_id}` on the orchestrator returns the change, events, execution attempts, assessment, investigations (with MCP call metadata and tool versions) and screened documents. See [ADR 0011](../decisions/0011-traceability.md).
 
+## Observability
+
+Every service exposes `GET /metrics` (Prometheus); RabbitMQ queue depth comes from its built-in plugin; alert rules live in `infrastructure/prometheus/alerts.yml`. See [ADR 0012](../decisions/0012-observability.md).
+
 ## Operational conventions
 
 - Configuration from environment variables, validated at startup (`common.settings.BaseServiceSettings`).

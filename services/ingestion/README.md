@@ -59,6 +59,7 @@ docker compose exec ingestion python -m ingestion.accounts disable <account_id>
 ## Endpoints
 
 - `GET /health` — liveness.
+- `GET /metrics` — Prometheus metrics (ADR 0012).
 - `GET /ready` — MongoDB and RabbitMQ reachable.
 
 ## Commands

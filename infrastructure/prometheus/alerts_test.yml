@@ -1,0 +1,79 @@
+# Unit tests for alert rules: promtool test rules alerts_test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="browser", instance="browser:8000"}'
+        values: "1 0 0 0 0"
+      - series: 'up{job="documents", instance="documents:8000"}'
+        values: "1 1 1 1 1"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: ServiceDown
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: browser, instance: "browser:8000" }
+            exp_annotations:
+              summary: "browser is not reachable"
+              description: "Prometheus cannot scrape browser (browser:8000)."
+
+  - interval: 1m
+    input_series:
+      - series: 'rabbitmq_detailed_queue_messages{vhost="/", queue="orchestrator.change.normalized.dlq"}'
+        values: "0 0 2 2 2"
+      - series: 'rabbitmq_detailed_queue_messages{vhost="/", queue="orchestrator.change.normalized"}'
+        values: "50 50 50 50 50"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: DeadLetterQueueNotEmpty
+        exp_alerts: []
+      - eval_time: 4m
+        alertname: DeadLetterQueueNotEmpty
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              vhost: /
+              queue: orchestrator.change.normalized.dlq
+            exp_annotations:
+              summary: "Dead-lettered messages in orchestrator.change.normalized.dlq"
+              description: "2 message(s) could not be processed. Inspect the DLQ and the execution history (GET /v1/traces/{change_id})."
+
+  - interval: 1m
+    input_series:
+      - series: 'ri_orchestrator_workflow_runs_total{job="orchestrator", outcome="FAILED"}'
+        values: "0 0 1 1"
+      - series: 'ri_orchestrator_workflow_runs_total{job="orchestrator", outcome="COMPLETED"}'
+        values: "0 5 10 15"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: WorkflowRunsFailing
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: WorkflowRunsFailing
+        exp_alerts:
+          - exp_labels: { severity: critical, job: orchestrator, outcome: FAILED }
+            exp_annotations:
+              summary: "Workflow runs failing (FAILED)"
+              description: "1 failed workflow run(s) in 15 minutes."
+
+  - interval: 1m
+    input_series:
+      - series: "ri_ingestion_outbox_pending"
+        values: "150x20"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: OutboxBacklog
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: OutboxBacklog
+        exp_alerts:
+          - exp_labels: { severity: warning }
+            exp_annotations:
+              summary: "Ingestion outbox not draining"
+              description: "150 events not published to RabbitMQ for 15 minutes."

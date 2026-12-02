@@ -38,6 +38,7 @@ Investigates ambiguous changes on regulatory websites through the Playwright MCP
 ## Endpoints
 
 - `GET /health` — liveness.
+- `GET /metrics` — Prometheus metrics (ADR 0012).
 - `GET /ready` — artifact directory writable, MongoDB reachable and Playwright MCP session can be opened.
 
 ## Commands

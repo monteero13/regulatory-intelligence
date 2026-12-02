@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+import time
 from collections.abc import Awaitable, Callable, Coroutine, Mapping
 from contextlib import AbstractAsyncContextManager
 from typing import Any
@@ -9,8 +10,10 @@ from uuid import uuid4
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from common.log import configure_logging, trace_context
+from common.metrics import HTTP_REQUESTS, HTTP_SECONDS
 from common.settings import BaseServiceSettings
 
 CORRELATION_HEADER = "X-Correlation-ID"
@@ -36,10 +39,19 @@ def create_app(
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         correlation_id = request.headers.get(CORRELATION_HEADER) or str(uuid4())
+        started = time.monotonic()
         with trace_context(correlation_id=correlation_id):
             response = await call_next(request)
         response.headers[CORRELATION_HEADER] = correlation_id
+        # Route template (e.g. /v1/traces/{change_id}), never the raw path: bounded cardinality.
+        route = getattr(request.scope.get("route"), "path", "unmatched")
+        HTTP_REQUESTS.labels(request.method, route, str(response.status_code)).inc()
+        HTTP_SECONDS.labels(request.method, route).observe(time.monotonic() - started)
         return response
+
+    @app.get("/metrics", include_in_schema=False)
+    async def metrics() -> Response:
+        return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

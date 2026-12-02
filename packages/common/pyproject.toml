@@ -5,6 +5,8 @@ description = "Shared service utilities: settings, structured logging, health/re
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "fastapi>=0.115",
+    # Service metrics in Prometheus format (ADR 0012).
+    "prometheus-client>=0.26",
     "pydantic-settings>=2.9",
     "uvicorn>=0.34",
 ]

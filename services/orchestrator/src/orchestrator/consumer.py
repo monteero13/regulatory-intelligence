@@ -18,6 +18,7 @@ from pydantic import ValidationError
 
 from common.log import trace_context
 from contracts import CHANGE_NORMALIZED, ChangeNormalizedV1, EventEnvelope
+from orchestrator.metrics import WORKFLOW_RUNS, WORKFLOW_SECONDS
 from orchestrator.runner import WorkflowRunner
 
 EXCHANGE = "ri.events"
@@ -91,6 +92,7 @@ class ChangeConsumer:
         try:
             event = EventEnvelope[ChangeNormalizedV1].model_validate_json(message.body)
         except ValidationError:
+            WORKFLOW_RUNS.labels("UNREADABLE").inc()
             logger.exception("Unreadable %s message %s: dead-lettered", QUEUE, message.message_id)
             await message.reject(requeue=False)
             return
@@ -122,9 +124,12 @@ class ChangeConsumer:
             await message.ack()
 
     async def _record(self, attempt: dict[str, Any], started: float) -> None:
+        elapsed = time.monotonic() - started
+        WORKFLOW_RUNS.labels(str(attempt["outcome"])).inc()
+        WORKFLOW_SECONDS.observe(elapsed)
         if self._history is None:
             return
-        attempt["duration_ms"] = round((time.monotonic() - started) * 1000)
+        attempt["duration_ms"] = round(elapsed * 1000)
         try:
             await self._history.record_attempt(attempt)
         except Exception:

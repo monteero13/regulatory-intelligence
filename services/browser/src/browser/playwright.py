@@ -28,6 +28,8 @@ from mcp.client.streamable_http import streamable_http_client
 from mcp.shared._httpx_utils import create_mcp_http_client  # exported via its __all__
 from mcp.types import CallToolResult, ImageContent, TextContent
 
+from browser.metrics import MCP_CALLS, MCP_SECONDS
+
 logger = logging.getLogger(__name__)
 
 CONTRACT_VERSION = "playwright-mcp v0.0.86"
@@ -117,7 +119,10 @@ class PlaywrightSession:
         return result
 
     def _record(self, tool: str, ok: bool, started: float, started_at: datetime) -> None:
-        duration_ms = round((time.monotonic() - started) * 1000)
+        elapsed = time.monotonic() - started
+        duration_ms = round(elapsed * 1000)
+        MCP_CALLS.labels(tool, str(ok).lower()).inc()
+        MCP_SECONDS.labels(tool).observe(elapsed)
         logger.info("MCP %s ok=%s %dms", tool, ok, duration_ms)
         if len(self.calls) < MAX_RECORDED_CALLS:
             self.calls.append(

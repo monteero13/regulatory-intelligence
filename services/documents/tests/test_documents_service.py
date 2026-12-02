@@ -168,3 +168,12 @@ def test_llm_failure_is_failed_and_not_cached(tmp_path: Path) -> None:
 def test_missing_llm_configuration_is_failed(tmp_path: Path) -> None:
     service, _, _ = _service(tmp_path, RELEVANT_PDF, None)
     assert _screen(service).status is ScreeningStatus.FAILED
+
+
+def test_document_size_is_observed(tmp_path: Path) -> None:
+    from prometheus_client import REGISTRY
+
+    before = REGISTRY.get_sample_value("ri_documents_document_bytes_count") or 0
+    service, _, _ = _service(tmp_path, RELEVANT_PDF, Verdict(True, "ok", [FINDING]))
+    _screen(service)
+    assert REGISTRY.get_sample_value("ri_documents_document_bytes_count") == before + 1

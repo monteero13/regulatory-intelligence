@@ -17,6 +17,7 @@ from orchestrator.domain import (
     NextAction,
     RegulatoryContext,
 )
+from orchestrator.metrics import ASSESSMENTS, NODE_ERRORS
 from orchestrator.ports import (
     AssessmentStore,
     ChangeReader,
@@ -193,7 +194,11 @@ class WorkflowNodes:
                 "updated_at": datetime.now(UTC),
             }
         )
-        logger.info("Assessment persisted: %s", (state.get("final_result") or {}).get("status"))
+        final_status = (state.get("final_result") or {}).get("status")
+        ASSESSMENTS.labels(str(final_status)).inc()
+        for error in state.get("errors", []):
+            NODE_ERRORS.labels(error["node"], error["kind"]).inc()
+        logger.info("Assessment persisted: %s", final_status)
         return {}
 
 
