@@ -201,7 +201,11 @@ def trace() -> None:
 
     change = data.get("change") or {}
     render_change(src, change_id, change)
-    render_flow(data)
+    flow_tab, chat_tab = st.tabs(["🧭 Flujo por nodo", "💬 Conversaciones con el modelo"])
+    with flow_tab:
+        render_flow(data)
+    with chat_tab:
+        render_chat(data.get("llm_interactions") or [])
 
     with st.expander("1 · Eventos publicados", expanded=False):
         st.dataframe(pd.DataFrame(data.get("events") or []), hide_index=True, width="stretch")
@@ -300,13 +304,15 @@ def trace() -> None:
 # Which graph node triggered each LLM purpose (ADR 0015).
 PURPOSE_NODE = {
     "classify_relevance": "classify_relevance",
+    "reassess_with_evidence": "reassess_with_evidence",
     "select_candidates": "investigate_change",
     "screen_document": "screen_documents",
     "screen_document_agent": "screen_documents",
     "screen_document_agent_verdict": "screen_documents",
 }
 PURPOSE_LABEL = {
-    "classify_relevance": "Clasificación de relevancia",
+    "classify_relevance": "Clasificación inicial (solo el cambio)",
+    "reassess_with_evidence": "Decisión final con la evidencia investigada",
     "select_candidates": "Navegador: elegir elemento a abrir",
     "screen_document": "Revisión de PDF (vía rápida)",
     "screen_document_agent": "Agente PDF: paso con herramientas MCP",
@@ -425,6 +431,94 @@ def render_llm_call(call: dict[str, Any]) -> None:
                 st.json(message["tool_calls"], expanded=False)
             if message.get("content"):
                 st.code(message["content"], language=None, wrap_lines=True)
+
+
+ROLE_STYLE = {
+    "system": ("⚙️", "Sistema"),
+    "human": ("👤", "Entrada"),
+    "ai": ("🤖", "Modelo"),
+    "tool": ("🛠️", "Herramienta"),
+}
+
+
+def conversations(calls: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """Group consecutive calls that continue the same dialogue (agent turns): a call whose
+    messages start with the previous call's messages plus its answer is the next turn."""
+    groups: list[list[dict[str, Any]]] = []
+    for call in calls:
+        previous = groups[-1][-1] if groups else None
+        if previous and _continues(previous, call):
+            groups[-1].append(call)
+        else:
+            groups.append([call])
+    return groups
+
+
+def _continues(previous: dict[str, Any], call: dict[str, Any]) -> bool:
+    before = previous.get("messages") or []
+    after = call.get("messages") or []
+    return (
+        previous.get("service") == call.get("service")
+        and len(after) > len(before)
+        and [m.get("content") for m in after[: len(before)]] == [m.get("content") for m in before]
+    )
+
+
+def chat_bubble(message: dict[str, Any]) -> None:
+    avatar, title = ROLE_STYLE.get(str(message.get("role")), ("💬", str(message.get("role"))))
+    with st.chat_message("user" if message.get("role") == "human" else "assistant", avatar=avatar):
+        st.caption(title)
+        if message.get("role") == "system":
+            with st.expander("Instrucciones del sistema", expanded=False):
+                st.code(message.get("content", ""), language=None, wrap_lines=True)
+            return
+        if message.get("tool_calls"):
+            for tool_call in message["tool_calls"]:
+                st.markdown(f"Llama a **`{tool_call['name']}`**")
+                st.json(tool_call.get("args") or {}, expanded=True)
+        content = message.get("content")
+        if content:
+            if message.get("role") == "ai" and content.lstrip().startswith(("{", "[")):
+                st.code(content, language="json", wrap_lines=True)
+            else:
+                st.code(content, language=None, wrap_lines=True)
+        if message.get("truncated_chars"):
+            st.caption(
+                f"(mostrados {len(content or '')} de {message['truncated_chars']} caracteres)"
+            )
+
+
+def render_chat(calls: list[dict[str, Any]]) -> None:
+    if not calls:
+        st.caption("Sin conversaciones registradas para este cambio (ADR 0015).")
+        return
+    for index, group in enumerate(conversations(calls), start=1):
+        first = group[0]
+        tokens_in = sum((c.get("usage") or {}).get("input_tokens") or 0 for c in group)
+        tokens_out = sum((c.get("usage") or {}).get("output_tokens") or 0 for c in group)
+        duration = sum(c.get("duration_ms") or 0 for c in group)
+        st.markdown(
+            f"#### {index}. {purpose_label(first)}"
+            + (f" · {len(group)} turnos" if len(group) > 1 else "")
+        )
+        st.caption(
+            f"{first.get('service')} · `{first.get('model')}` · prompt `{first.get('prompt_version')}` · "
+            f"{duration} ms · tokens {tokens_in}→{tokens_out}"
+        )
+        shown = 0
+        for call in group:
+            messages = call.get("messages") or []
+            # Skip what the previous turn already showed (its messages + its answer).
+            for message in messages[shown:]:
+                chat_bubble(message)
+            response = call.get("response") or {}
+            if response:
+                chat_bubble({"role": "ai", **response})
+            elif call.get("error"):
+                with st.chat_message("assistant", avatar="❌"):
+                    st.error(call["error"])
+            shown = len(messages) + 1
+        st.divider()
 
 
 def render_flow(data: dict[str, Any]) -> None:

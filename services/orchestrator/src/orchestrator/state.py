@@ -37,7 +37,8 @@ class WorkflowState(TypedDict):
     # Results (model_dump(mode="json") of domain models)
     noise_reason: NotRequired[str]
     regulatory_context: NotRequired[dict[str, Any] | None]
-    classification: NotRequired[dict[str, Any] | None]
+    classification: NotRequired[dict[str, Any] | None]  # initial, from the change only
+    reassessment: NotRequired[dict[str, Any] | None]  # final, with investigated evidence
     investigation: NotRequired[dict[str, Any] | None]
     document_refs: NotRequired[list[str]]
     document_results: NotRequired[list[dict[str, Any]]]

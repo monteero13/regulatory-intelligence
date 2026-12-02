@@ -24,8 +24,8 @@ def summarize(update: dict[str, Any]) -> dict[str, Any]:
         if key == "errors":
             if value:
                 summary["errors"] = [f"{e['node']}: {e['message'][:MAX_TEXT]}" for e in value]
-        elif key == "classification" and value:
-            summary["classification"] = {
+        elif key in ("classification", "reassessment") and value:
+            summary[key] = {
                 k: (str(value.get(k))[:MAX_TEXT] if value.get(k) is not None else None)
                 for k in (
                     "status",

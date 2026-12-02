@@ -1,9 +1,11 @@
 """MongoDB adapters: read `changes` (owner: ingestion, read-only here) and write `assessments`."""
 
+from pathlib import Path
 from typing import Any
 
 from pymongo.asynchronous.database import AsyncDatabase
 
+from common.storage import ArtifactStore
 from orchestrator.domain import ChangeInput
 from orchestrator.state import execution_id_for
 
@@ -61,6 +63,19 @@ class MongoExecutionHistory:
             },
             upsert=True,
         )
+
+
+class ArtifactEvidenceReader:
+    """Reads investigated text by artifact reference (browser output, read-only mount)."""
+
+    def __init__(self, root: Path) -> None:
+        self._store = ArtifactStore(root)
+
+    def read_text(self, ref: str) -> str | None:
+        try:
+            return self._store.get(ref).decode(errors="replace")
+        except (ValueError, OSError):
+            return None
 
 
 class MongoNodeEvents:
