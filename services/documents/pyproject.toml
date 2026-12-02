@@ -1,0 +1,13 @@
+[project]
+name = "documents"
+version = "0.1.0"
+description = "PDF retrieval and PyMuPDF screening"
+requires-python = ">=3.13,<3.14"
+dependencies = ["common[mongo]"]
+
+[tool.uv.sources]
+common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

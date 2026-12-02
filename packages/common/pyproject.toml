@@ -1,0 +1,19 @@
+[project]
+name = "common"
+version = "0.1.0"
+description = "Shared service utilities: settings, structured logging, health/readiness app"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.115",
+    "pydantic-settings>=2.9",
+    "uvicorn>=0.34",
+]
+
+[project.optional-dependencies]
+mongo = ["pymongo>=4.13"]
+postgres = ["psycopg[binary]>=3.2"]
+rabbitmq = ["aio-pika>=9.5"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
