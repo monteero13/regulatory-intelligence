@@ -39,9 +39,12 @@ docker compose --profile test up -d   # adds the fixture regulatory site for int
 | documents | http://localhost:8004/health, `/ready`, `POST /v1/screenings` |
 | RabbitMQ management | http://localhost:15672 |
 | Prometheus (metrics, alerts) | http://localhost:9090 |
+| regulatory-pdf MCP server | http://localhost:8005/mcp (registered in `.mcp.json` for Claude Code, ADR 0013) |
 | Service metrics | `GET /metrics` on every service |
 
 ## Commands
+
+Full step-by-step test guide (automated checks, live Azure/PageCrawl, acceptance scenarios): [docs/testing.md](docs/testing.md).
 
 ```bash
 uv run pytest                                                   # unit tests (no Docker, no LLM)

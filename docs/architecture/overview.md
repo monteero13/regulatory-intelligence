@@ -34,6 +34,10 @@ Communication choices: [ADR 0002](../decisions/0002-service-communication.md). E
 - **PostgreSQL**: LangGraph checkpoints only. Not a business source of truth.
 - **Artifact storage**: screenshots, PDFs and extracted content. Docker volume `artifacts-data` mounted at `/data/artifacts` in browser and documents; only references travel in messages, HTTP responses and graph state.
 
+## PDF MCP server
+
+`pdf-mcp` (same image as documents) exposes the `regulatory-pdf` MCP server at `http://localhost:8005/mcp`: open a PDF by URL and query it in bounded pieces (info, outline, search, page text, page image). The documents service uses it through a bounded agent when the fast screening path cannot decide; Claude Code can use it via `.mcp.json`. See [ADR 0013](../decisions/0013-pdf-mcp-and-screening-agent.md).
+
 ## Traceability
 
 `correlation_id` = `change_id` and `execution_id` = UUIDv5(`change_id`) across every service. `GET /v1/traces/{change_id}` on the orchestrator returns the change, events, execution attempts, assessment, investigations (with MCP call metadata and tool versions) and screened documents. See [ADR 0011](../decisions/0011-traceability.md).

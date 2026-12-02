@@ -24,6 +24,16 @@ PDFS = {
         "Annex I - Measurement methods (FICTIONAL TEST DOCUMENT)\n\n"
         "Operators of gas boilers must report NOx measurements quarterly.",
     ],
+    # French: the department terms ("NOx limit", "gas boilers") never appear literally, so the
+    # fast path cannot decide and the bounded MCP agent is used (ADR 0013).
+    "arrete-2026-14-fr.pdf": [
+        "Arrete n. 2026-14 (DOCUMENT DE TEST FICTIF)\n\n"
+        "Relatif aux installations de combustion d'une puissance superieure a 1 MW.",
+        "Article 1 - Champ d'application\n\nLe present arrete s'applique aux chaudières à gaz.",
+        "Article 2 - Valeurs limites\n\n"
+        "La valeur limite d'émission de NOx des chaudières à gaz est abaissée de 5 mg/m3 "
+        "à 3 mg/m3 à compter du 1er janvier 2027.",
+    ],
     "guidance-annex-2.pdf": [
         "Annex II - Reporting template (FICTIONAL TEST DOCUMENT)\n\n"
         "Contact details, office opening hours and the address of the regulator.",

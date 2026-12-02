@@ -1,0 +1,542 @@
+{
+  "server": {
+    "name": "regulatory-pdf",
+    "version": "1.1.0"
+  },
+  "protocol_version": "2025-11-25",
+  "tools": [
+    {
+      "name": "open_document",
+      "description": "Download a PDF (http/https, public hosts, size-limited) and return its summary\n(document_id, pages, title, outline). Does not return the text.",
+      "input_schema": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "title": "open_documentArguments"
+      },
+      "output_schema": {
+        "properties": {
+          "document_id": {
+            "description": "SHA-256 of the content; pass it to the other tools",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "page_count": {
+            "title": "Page Count",
+            "type": "integer"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "is_encrypted": {
+            "title": "Is Encrypted",
+            "type": "boolean"
+          },
+          "has_outline": {
+            "title": "Has Outline",
+            "type": "boolean"
+          },
+          "total_chars": {
+            "title": "Total Chars",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "document_id",
+          "url",
+          "page_count",
+          "title",
+          "author",
+          "is_encrypted",
+          "has_outline",
+          "total_chars"
+        ],
+        "type": "object",
+        "title": "DocumentInfo"
+      }
+    },
+    {
+      "name": "get_pdf_info",
+      "description": "Page count, title, author, encryption, whether it has an outline, total characters.",
+      "input_schema": {
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id"
+        ],
+        "type": "object",
+        "title": "get_pdf_infoArguments"
+      },
+      "output_schema": {
+        "properties": {
+          "document_id": {
+            "description": "SHA-256 of the content; pass it to the other tools",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "page_count": {
+            "title": "Page Count",
+            "type": "integer"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "is_encrypted": {
+            "title": "Is Encrypted",
+            "type": "boolean"
+          },
+          "has_outline": {
+            "title": "Has Outline",
+            "type": "boolean"
+          },
+          "total_chars": {
+            "title": "Total Chars",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "document_id",
+          "url",
+          "page_count",
+          "title",
+          "author",
+          "is_encrypted",
+          "has_outline",
+          "total_chars"
+        ],
+        "type": "object",
+        "title": "DocumentInfo"
+      }
+    },
+    {
+      "name": "get_table_of_contents",
+      "description": "Outline with page numbers. `parent`: only children of the first entry whose title\ncontains this text. `max_level`: depth (relative to parent). Large outlines are\nauto-trimmed (see `hint`).",
+      "input_schema": {
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Parent"
+          },
+          "max_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Max Level"
+          }
+        },
+        "required": [
+          "document_id"
+        ],
+        "type": "object",
+        "title": "get_table_of_contentsArguments"
+      },
+      "output_schema": {
+        "properties": {
+          "total_entries": {
+            "title": "Total Entries",
+            "type": "integer"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/$defs/TocEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "auto_trimmed_to_level": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Auto Trimmed To Level"
+          },
+          "hint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Hint"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Error"
+          }
+        },
+        "required": [
+          "total_entries",
+          "entries"
+        ],
+        "type": "object",
+        "$defs": {
+          "TocEntry": {
+            "properties": {
+              "level": {
+                "title": "Level",
+                "type": "integer"
+              },
+              "title": {
+                "title": "Title",
+                "type": "string"
+              },
+              "page": {
+                "title": "Page",
+                "type": "integer"
+              }
+            },
+            "required": [
+              "level",
+              "title",
+              "page"
+            ],
+            "title": "TocEntry",
+            "type": "object"
+          }
+        },
+        "title": "TableOfContents"
+      }
+    },
+    {
+      "name": "get_page_text",
+      "description": "Text of pages start_page..end_page (1-based; at most 10 pages and 8000 characters\nper call). `markdown` keeps headings/tables. `next_page` tells where to continue.",
+      "input_schema": {
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "start_page": {
+            "default": 1,
+            "title": "Start Page",
+            "type": "integer"
+          },
+          "end_page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "End Page"
+          },
+          "format": {
+            "default": "text",
+            "enum": [
+              "text",
+              "markdown"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "include_headers_footers": {
+            "default": true,
+            "title": "Include Headers Footers",
+            "type": "boolean"
+          },
+          "max_chars": {
+            "default": 4000,
+            "title": "Max Chars",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "document_id"
+        ],
+        "type": "object",
+        "title": "get_page_textArguments"
+      },
+      "output_schema": {
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "format": {
+            "title": "Format",
+            "type": "string"
+          },
+          "pages": {
+            "items": {
+              "$ref": "#/$defs/PageText"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "next_page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Continue from this page, if any",
+            "title": "Next Page"
+          }
+        },
+        "required": [
+          "document_id",
+          "format",
+          "pages",
+          "next_page"
+        ],
+        "type": "object",
+        "$defs": {
+          "PageText": {
+            "properties": {
+              "page": {
+                "title": "Page",
+                "type": "integer"
+              },
+              "text": {
+                "title": "Text",
+                "type": "string"
+              },
+              "truncated": {
+                "title": "Truncated",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "page",
+              "text",
+              "truncated"
+            ],
+            "title": "PageText",
+            "type": "object"
+          }
+        },
+        "title": "PageTextResult"
+      }
+    },
+    {
+      "name": "get_page_image",
+      "description": "Render one page as PNG (dpi 36-200) to inspect diagrams, tables or scanned pages.",
+      "input_schema": {
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "page": {
+            "default": 1,
+            "title": "Page",
+            "type": "integer"
+          },
+          "dpi": {
+            "default": 150,
+            "title": "Dpi",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "document_id"
+        ],
+        "type": "object",
+        "title": "get_page_imageArguments"
+      }
+    },
+    {
+      "name": "search_text",
+      "description": "Case- and accent-insensitive search over the whole document. Returns pages with\nhits and verbatim context (<= 400 chars each side, <= 50 hits).",
+      "input_schema": {
+        "properties": {
+          "document_id": {
+            "title": "Document Id",
+            "type": "string"
+          },
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "context_chars": {
+            "default": 100,
+            "title": "Context Chars",
+            "type": "integer"
+          },
+          "max_results": {
+            "default": 20,
+            "title": "Max Results",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "document_id",
+          "query"
+        ],
+        "type": "object",
+        "title": "search_textArguments"
+      },
+      "output_schema": {
+        "properties": {
+          "query": {
+            "title": "Query",
+            "type": "string"
+          },
+          "total_hits": {
+            "title": "Total Hits",
+            "type": "integer"
+          },
+          "pages_with_hits": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Pages With Hits",
+            "type": "array"
+          },
+          "hits": {
+            "items": {
+              "$ref": "#/$defs/SearchHit"
+            },
+            "title": "Hits",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "query",
+          "total_hits",
+          "pages_with_hits",
+          "hits",
+          "truncated"
+        ],
+        "type": "object",
+        "$defs": {
+          "SearchHit": {
+            "properties": {
+              "page": {
+                "title": "Page",
+                "type": "integer"
+              },
+              "context": {
+                "description": "Verbatim text around the match",
+                "title": "Context",
+                "type": "string"
+              }
+            },
+            "required": [
+              "page",
+              "context"
+            ],
+            "title": "SearchHit",
+            "type": "object"
+          }
+        },
+        "title": "SearchResult"
+      }
+    }
+  ]
+}

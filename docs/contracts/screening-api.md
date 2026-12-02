@@ -25,6 +25,7 @@ Source of truth: `packages/contracts/src/contracts/screening.py`. Decisions: [AD
 | `screening_id`, `reused` | reuse of an identical screening (same content, terms, prompt, model) |
 | `classifier`, `prompt_version` | traceability |
 | `error` | reason when not `SCREENED` |
+| `method` | (v1.1, optional) `fast` or `agent` (ADR 0013) |
 
 ## Errors
 
