@@ -36,11 +36,30 @@ Example (`packages/contracts/tests/fixtures/envelope_v1.json`):
 
 | Event | Producer | Consumer | Payload | Status |
 |---|---|---|---|---|
-| `change.normalized` | ingestion | orchestrator | to be defined in Phase 1 | planned |
+| `change.normalized` | ingestion | orchestrator (Phase 3) | `ChangeNormalizedV1` | v1 published |
 | `workflow.completed` | orchestrator | — | to be defined in Phase 3 | planned |
 | `workflow.failed` | orchestrator | — | to be defined in Phase 3 | planned |
 
 Other event types listed in ROADMAP §2.3 are added only when a real consumer exists.
+
+## `change.normalized` v1
+
+Source: `packages/contracts/src/contracts/changes.py`. Fixture: `packages/contracts/tests/fixtures/change_normalized_v1.json`.
+
+| Field | Type | Notes |
+|---|---|---|
+| `change_id` | UUID | UUIDv5(account, PageCrawl page, PageCrawl check); stable idempotency key |
+| `source_url` | URL | monitored page |
+| `detected_at` | datetime (UTC) | PageCrawl check `created_at` |
+| `pagecrawl_page_id` | int | |
+| `pagecrawl_check_id` | int | |
+| `pagecrawl_status` | string | PageCrawl check status (`notified`, `ok`, `learned_noise`, …); never `initial` |
+
+Envelope conventions for this event: `account_id` = PageCrawl account (analyst = account, ADR 0006); `correlation_id` = `change_id`; `execution_id` = ingestion run that produced it.
+
+The diff and summary are **not** in the event: consumers read them from MongoDB `changes` by `change_id` (single writer: ingestion).
+
+Delivery: exchange `ri.events` (topic, durable), routing key `change.normalized`, persistent messages with `message_id` = `event_id`. Published from a transactional outbox: at least once, possibly duplicated. Events stay in the outbox until a queue is bound to the routing key.
 
 ## Compatibility rules
 

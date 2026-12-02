@@ -3,10 +3,18 @@ name = "ingestion"
 version = "0.1.0"
 description = "PageCrawl polling, change normalization and event publishing"
 requires-python = ">=3.13,<3.14"
-dependencies = ["common[mongo,rabbitmq]"]
+dependencies = [
+    "common[mongo,rabbitmq]",
+    "contracts",
+    # Async PageCrawl REST client.
+    "httpx>=0.28",
+    # Fernet encryption of PageCrawl tokens at rest (ADR 0006).
+    "cryptography>=44",
+]
 
 [tool.uv.sources]
 common = { workspace = true }
+contracts = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

@@ -3,6 +3,7 @@
 import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Coroutine, Mapping
+from contextlib import AbstractAsyncContextManager
 from typing import Any
 from uuid import uuid4
 
@@ -23,10 +24,12 @@ logger = logging.getLogger(__name__)
 def create_app(
     settings: BaseServiceSettings,
     readiness_checks: Mapping[str, ReadinessCheck] | None = None,
+    lifespan: Callable[[FastAPI], AbstractAsyncContextManager[None]] | None = None,
 ) -> FastAPI:
+    """`lifespan` owns long-lived resources and background workers (start/stop with the app)."""
     configure_logging(settings.service_name, settings.log_level)
     checks = dict(readiness_checks or {})
-    app = FastAPI(title=settings.service_name)
+    app = FastAPI(title=settings.service_name, lifespan=lifespan)
 
     @app.middleware("http")
     async def correlation(
