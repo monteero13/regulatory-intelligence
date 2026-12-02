@@ -40,7 +40,7 @@ select = ["E", "F", "I", "B", "UP", "ASYNC", "S", "RUF"]
 known-first-party = ["browser", "common", "contracts", "documents", "ingestion", "orchestrator"]
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S101"]
+"**/tests/**" = ["S101", "S106"]
 "conftest.py" = ["S101"]
 
 [tool.mypy]
@@ -48,12 +48,17 @@ python_version = "3.13"
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["services", "packages", "tests"]
-mypy_path = "services/orchestrator/tests"
+mypy_path = "services/orchestrator/tests:services/documents/tests"
+
+[[tool.mypy.overrides]]
+# PyMuPDF ships partial type hints.
+module = ["documents.extraction", "documents_pdfs"]
+disallow_untyped_calls = false
 
 [tool.pytest.ini_options]
 testpaths = ["packages", "services", "tests"]
 # Shared test doubles (unique module names; see README).
-pythonpath = ["services/orchestrator/tests"]
+pythonpath = ["services/orchestrator/tests", "services/documents/tests"]
 addopts = [
     "--import-mode=importlib",
     "-m",

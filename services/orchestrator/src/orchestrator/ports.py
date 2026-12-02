@@ -2,9 +2,8 @@
 
 from typing import Any, Protocol
 
-from pydantic import BaseModel, ConfigDict
-
 from contracts.investigation import InvestigationRequest, InvestigationResponse
+from contracts.screening import ScreeningRequest, ScreeningResponse
 from orchestrator.domain import ChangeInput, ClassificationResult, RegulatoryContext
 
 
@@ -14,17 +13,6 @@ class DependencyUnavailable(Exception):
     Recoverable: the workflow records it and ends in PENDING_REVIEW or ERROR, never as
     NOT_RELEVANT.
     """
-
-
-class ScreeningResult(BaseModel):
-    """Documents service output (contract finalized in Phase 5)."""
-
-    model_config = ConfigDict(frozen=True)
-
-    document_ref: str
-    relevant: bool | None  # None = could not be screened
-    summary: str = ""
-    error: str | None = None
 
 
 class ChangeReader(Protocol):
@@ -46,7 +34,7 @@ class Investigator(Protocol):
 
 
 class DocumentScreener(Protocol):
-    async def screen(self, document_ref: str, execution_id: str) -> ScreeningResult: ...
+    async def screen(self, request: ScreeningRequest) -> ScreeningResponse: ...
 
 
 class AssessmentStore(Protocol):
@@ -61,7 +49,7 @@ class UnavailableInvestigator:
 
 
 class UnavailableScreener:
-    """Until the documents service exists (Phase 5)."""
+    """Used when DOCUMENTS_URL is not configured: every screening is unavailable."""
 
-    async def screen(self, document_ref: str, execution_id: str) -> ScreeningResult:
-        raise DependencyUnavailable("documents service not implemented yet (Phase 5)")
+    async def screen(self, request: ScreeningRequest) -> ScreeningResponse:
+        raise DependencyUnavailable("documents service not configured (DOCUMENTS_URL)")

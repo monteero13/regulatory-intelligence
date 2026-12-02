@@ -26,6 +26,9 @@ class OrchestratorSettings(BaseServiceSettings):
     browser_url: HttpUrl | None = None
     # Above the browser's own INVESTIGATION_TIMEOUT_SECONDS (180 by default).
     browser_timeout_seconds: float = Field(default=240, gt=0, le=1_800)
+    # Documents service (Phase 5). Unset: screenings are unavailable -> PENDING_REVIEW.
+    documents_url: HttpUrl | None = None
+    documents_timeout_seconds: float = Field(default=180, gt=0, le=1_800)
 
     # "mcp" is reserved for the MongoDB MCP adapter (pending the real server's contract).
     knowledge_provider: Literal["static", "mcp"] = "static"

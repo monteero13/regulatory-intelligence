@@ -86,31 +86,31 @@ def test_ambiguous_with_browser_unavailable_is_pending_review() -> None:
 
 def test_ambiguous_investigation_with_relevant_document() -> None:
     store = FakeAssessments()
-    found = investigation("doc://a", "doc://b")
+    found = investigation("https://x.gov/a.pdf", "https://x.gov/b.pdf")
     _run(
         nodes(
             classifier=FakeClassifier(classification(S.AMBIGUOUS, NextAction.INVESTIGATE)),
             investigator=FakeInvestigator(found),
-            screener=FakeScreener({"doc://a": False, "doc://b": True}),
+            screener=FakeScreener({"https://x.gov/a.pdf": False, "https://x.gov/b.pdf": True}),
             assessments=store,
         )
     )
     result = _assessment(store)
     assert result["final_result"]["status"] == S.RELEVANT
     assert [d["document_ref"] for d in result["final_result"]["document_results"]] == [
-        "doc://a",
-        "doc://b",
+        "https://x.gov/a.pdf",
+        "https://x.gov/b.pdf",
     ]
 
 
 def test_failed_document_does_not_stop_others_and_needs_review() -> None:
     store = FakeAssessments()
-    found = investigation("doc://a", "doc://b")
+    found = investigation("https://x.gov/a.pdf", "https://x.gov/b.pdf")
     _run(
         nodes(
             classifier=FakeClassifier(classification(S.RELEVANT, NextAction.SCREEN_DOCUMENTS)),
             investigator=FakeInvestigator(found),
-            screener=FakeScreener({"doc://a": None, "doc://b": False}),
+            screener=FakeScreener({"https://x.gov/a.pdf": "down", "https://x.gov/b.pdf": False}),
             assessments=store,
         )
     )
@@ -204,3 +204,18 @@ def test_investigation_summary_in_state_has_references_not_excerpts() -> None:
     stored = _assessment(store)["final_result"]["investigation"]
     assert stored["extracted"][0]["content_ref"] == "artifact://extracted/e/step-2.txt"
     assert "LONG MODAL TEXT" not in str(stored)
+
+
+def test_screening_requests_carry_knowledge_terms_and_ids() -> None:
+    screener = FakeScreener({"https://x.gov/a.pdf": True})
+    _run(
+        nodes(
+            classifier=FakeClassifier(classification(S.RELEVANT, NextAction.SCREEN_DOCUMENTS)),
+            investigator=FakeInvestigator(investigation("https://x.gov/a.pdf")),
+            screener=screener,
+        )
+    )
+    [request] = screener.requests
+    assert request.parameters == ["NOx limit"]  # from FakeKnowledge context
+    assert request.execution_id == execution_id_for("chg-1")
+    assert request.change_id == "chg-1"

@@ -5,7 +5,7 @@ import httpx
 import pytest
 
 from contracts.investigation import InvestigationRequest, InvestigationStatus
-from orchestrator.browser_client import HttpInvestigator, InvestigationRejected
+from orchestrator.clients import HttpInvestigator, InvestigationRejected
 from orchestrator.ports import DependencyUnavailable
 
 REQUEST = InvestigationRequest(
@@ -55,3 +55,36 @@ def test_client_errors_are_rejected_not_unavailable() -> None:
     transport = httpx.MockTransport(lambda _: httpx.Response(422, json={"detail": "bad"}))
     with pytest.raises(InvestigationRejected):
         asyncio.run(_client(transport).investigate(REQUEST))
+
+
+def test_screener_client_posts_to_screenings() -> None:
+    from contracts.screening import ScreeningRequest, ScreeningStatus
+    from orchestrator.clients import HttpScreener
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/v1/screenings"
+        return httpx.Response(
+            200, json={"document_url": "https://x/a.pdf", "status": "NO_TEXT", "relevant": None}
+        )
+
+    client = HttpScreener(
+        httpx.AsyncClient(base_url="http://documents", transport=httpx.MockTransport(handle))
+    )
+    request = ScreeningRequest(
+        execution_id="e1",
+        correlation_id="c",
+        change_id="chg",
+        account_id="ana",
+        document_url="https://x/a.pdf",
+    )
+    result = asyncio.run(client.screen(request))
+    assert result.status is ScreeningStatus.NO_TEXT and result.relevant is None
+
+    down = HttpScreener(
+        httpx.AsyncClient(
+            base_url="http://documents",
+            transport=httpx.MockTransport(lambda _: httpx.Response(503)),
+        )
+    )
+    with pytest.raises(DependencyUnavailable):
+        asyncio.run(down.screen(request))

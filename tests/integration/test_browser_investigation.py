@@ -111,7 +111,7 @@ def test_browser_service_api_end_to_end() -> None:
 
 
 def test_orchestrator_client_against_real_browser_service() -> None:
-    from orchestrator.browser_client import HttpInvestigator
+    from orchestrator.clients import HttpInvestigator
     from orchestrator.nodes import summarize_investigation
 
     async def run() -> InvestigationResponse:
