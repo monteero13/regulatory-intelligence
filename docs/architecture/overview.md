@@ -29,10 +29,14 @@ Communication choices: [ADR 0002](../decisions/0002-service-communication.md). E
 
 ## Data ownership
 
-- **MongoDB `ri_business`**: business entities and results (ingestion: `pagecrawl_accounts`, `changes`, `outbox`; orchestrator: `assessments`; documents: `documents`, `screenings`, `document_changes`). Each collection has one writer service ([ADR 0003](../decisions/0003-mongodb-ownership.md)). Single-node replica set `rs0` in dev for transactions.
+- **MongoDB `ri_business`**: business entities and results (ingestion: `pagecrawl_accounts`, `changes`, `outbox`; orchestrator: `assessments`, `executions`; browser: `investigations`; documents: `documents`, `screenings`, `document_changes`). Each collection has one writer service ([ADR 0003](../decisions/0003-mongodb-ownership.md)). Single-node replica set `rs0` in dev for transactions.
 - **Regulatory knowledge**: separate database, read only through the MongoDB MCP adapter in the orchestrator. Collections are documented when the real MCP server is inspected (Phase 2).
 - **PostgreSQL**: LangGraph checkpoints only. Not a business source of truth.
 - **Artifact storage**: screenshots, PDFs and extracted content. Docker volume `artifacts-data` mounted at `/data/artifacts` in browser and documents; only references travel in messages, HTTP responses and graph state.
+
+## Traceability
+
+`correlation_id` = `change_id` and `execution_id` = UUIDv5(`change_id`) across every service. `GET /v1/traces/{change_id}` on the orchestrator returns the change, events, execution attempts, assessment, investigations (with MCP call metadata and tool versions) and screened documents. See [ADR 0011](../decisions/0011-traceability.md).
 
 ## Operational conventions
 

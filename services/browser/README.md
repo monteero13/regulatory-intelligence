@@ -8,7 +8,8 @@ Investigates ambiguous changes on regulatory websites through the Playwright MCP
 | `candidates.py` | deterministic candidates from the accessibility snapshot, scoring, URL canonicalization |
 | `selector.py` | LLM fallback choosing among candidates only (`select_candidates/v1`) |
 | `investigator.py` | bounded navigation engine (depth ≤ 3, ≤ 10 resources, same site) and evidence capture |
-| `main.py` | `POST /v1/investigations`, health/readiness |
+| `repository.py` | `investigations`: full record + MCP call metadata (ADR 0011) |
+| `main.py` | `POST /v1/investigations`, tooling metadata, health/readiness |
 
 ## API
 
@@ -27,6 +28,7 @@ Investigates ambiguous changes on regulatory websites through the Playwright MCP
 |---|---|---|---|
 | `ENVIRONMENT` | yes | | `dev` \| `test` \| `prod` |
 | `ARTIFACTS_DIR` | yes | | artifact storage root (Docker volume in dev) |
+| `MONGODB_URI` / `MONGODB_DATABASE` | yes / no | / `ri_business` | investigation records |
 | `PLAYWRIGHT_MCP_URL` | yes | | e.g. `http://playwright-mcp:8931/mcp` |
 | `MCP_CALL_TIMEOUT_SECONDS` | no | 30 | per tool call |
 | `INVESTIGATION_TIMEOUT_SECONDS` | no | 180 | whole investigation |
@@ -36,7 +38,7 @@ Investigates ambiguous changes on regulatory websites through the Playwright MCP
 ## Endpoints
 
 - `GET /health` — liveness.
-- `GET /ready` — artifact directory writable and Playwright MCP session can be opened.
+- `GET /ready` — artifact directory writable, MongoDB reachable and Playwright MCP session can be opened.
 
 ## Commands
 

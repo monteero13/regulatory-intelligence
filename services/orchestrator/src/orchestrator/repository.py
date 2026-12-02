@@ -5,9 +5,12 @@ from typing import Any
 from pymongo.asynchronous.database import AsyncDatabase
 
 from orchestrator.domain import ChangeInput
+from orchestrator.state import execution_id_for
 
 CHANGES = "changes"
 ASSESSMENTS = "assessments"
+EXECUTIONS = "executions"
+MAX_ATTEMPTS_KEPT = 50
 
 
 class MongoChangeReader:
@@ -27,6 +30,35 @@ class MongoChangeReader:
             summary=doc.get("summary"),
             diff=doc.get("diff"),
             diff_truncated=doc.get("diff_truncated", False),
+        )
+
+
+class MongoExecutionHistory:
+    """`executions` (owner: orchestrator): one document per execution, bounded attempt list."""
+
+    def __init__(self, db: AsyncDatabase[dict[str, Any]]) -> None:
+        self._executions = db[EXECUTIONS]
+
+    async def record_attempt(self, attempt: dict[str, Any]) -> None:
+        execution_id = execution_id_for(str(attempt["change_id"]))
+        await self._executions.update_one(
+            {"_id": execution_id},
+            {
+                "$setOnInsert": {
+                    "change_id": attempt["change_id"],
+                    "account_id": attempt["account_id"],
+                    "correlation_id": attempt["correlation_id"],
+                    "first_attempt_at": attempt["started_at"],
+                },
+                "$set": {
+                    "last_outcome": attempt["outcome"],
+                    "last_error": attempt.get("error"),
+                    "last_attempt_at": attempt["started_at"],
+                },
+                "$inc": {"attempt_count": 1},
+                "$push": {"attempts": {"$each": [attempt], "$slice": -MAX_ATTEMPTS_KEPT}},
+            },
+            upsert=True,
         )
 
 

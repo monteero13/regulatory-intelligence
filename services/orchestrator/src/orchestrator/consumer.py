@@ -8,6 +8,9 @@ delivery limit still covers consumers that die without acknowledging.
 
 import asyncio
 import logging
+import time
+from datetime import UTC, datetime
+from typing import Any, Protocol
 
 import aio_pika
 from aio_pika.abc import AbstractChannel, AbstractIncomingMessage, AbstractQueue
@@ -60,6 +63,12 @@ async def declare_topology(
     return queue
 
 
+class ExecutionHistory(Protocol):
+    """Records one processing attempt of one event (ADR 0011)."""
+
+    async def record_attempt(self, attempt: dict[str, Any]) -> None: ...
+
+
 class ChangeConsumer:
     def __init__(
         self,
@@ -69,8 +78,10 @@ class ChangeConsumer:
         queue_name: str = QUEUE,
         max_attempts: int,
         retry_delay_seconds: float,
+        history: ExecutionHistory | None = None,
     ) -> None:
         self._runner = runner
+        self._history = history
         self._channel = channel
         self._queue_name = queue_name
         self._max_attempts = max_attempts
@@ -85,16 +96,40 @@ class ChangeConsumer:
             return
 
         with trace_context(correlation_id=event.correlation_id, account_id=event.account_id):
+            previous = (message.headers or {}).get(RETRY_HEADER)
+            attempt: dict[str, Any] = dict(
+                event_id=str(event.event_id),
+                change_id=str(event.payload.change_id),
+                account_id=event.account_id,
+                correlation_id=event.correlation_id,
+                retry_count=previous if isinstance(previous, int) else 0,
+                started_at=datetime.now(UTC),
+            )
+            started = time.monotonic()
             try:
                 outcome = await self._runner.run(
                     str(event.payload.change_id), event.account_id, event.correlation_id
                 )
-            except Exception:
+            except Exception as exc:
                 logger.exception("Workflow failed for event %s", event.event_id)
+                attempt.update(outcome="FAILED", error=f"{type(exc).__name__}: {exc}"[:500])
+                await self._record(attempt, started)
                 await self._retry_or_dead_letter(message)
                 return
+            attempt.update(outcome=str(outcome), error=None)
+            await self._record(attempt, started)
             logger.info("Event %s processed: %s", event.event_id, outcome)
             await message.ack()
+
+    async def _record(self, attempt: dict[str, Any], started: float) -> None:
+        if self._history is None:
+            return
+        attempt["duration_ms"] = round((time.monotonic() - started) * 1000)
+        try:
+            await self._history.record_attempt(attempt)
+        except Exception:
+            # Diagnostics only: never changes how the message is handled.
+            logger.exception("Could not record execution attempt")
 
     async def _retry_or_dead_letter(self, message: AbstractIncomingMessage) -> None:
         previous = (message.headers or {}).get(RETRY_HEADER)

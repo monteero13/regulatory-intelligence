@@ -76,6 +76,18 @@ class NavigationStep(BaseModel):
     detail: str = ""
 
 
+class Tooling(BaseModel):
+    """Versions of the tools behind an investigation (traceability, ADR 0011)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    mcp_server: str
+    adapter_contract: str
+    mcp_calls: int = Field(ge=0)
+    selector_model: str | None = None
+    selector_prompt_version: str | None = None
+
+
 class InvestigationResponse(BaseModel):
     model_config = ConfigDict(frozen=True)
 
@@ -88,3 +100,6 @@ class InvestigationResponse(BaseModel):
     navigation: list[NavigationStep] = []
     selection: str = Field(default="", description="deterministic | llm | none")
     error: str | None = None
+    # Added in v1.1 (optional, backwards compatible).
+    investigation_id: str | None = None
+    tooling: Tooling | None = None

@@ -20,6 +20,7 @@ import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 from mcp import ClientSession
@@ -84,26 +85,44 @@ def _text(result: CallToolResult) -> str:
     return "\n".join(c.text for c in result.content if isinstance(c, TextContent))
 
 
-class PlaywrightSession:
-    """One browser session (isolated context) for one investigation."""
+MAX_RECORDED_CALLS = 200
 
-    def __init__(self, session: ClientSession, call_timeout_seconds: float) -> None:
+
+class PlaywrightSession:
+    """One browser session (isolated context) for one investigation.
+
+    Every tool invocation is recorded (tool, ok, duration, time) for traceability (ADR 0011).
+    """
+
+    def __init__(
+        self, session: ClientSession, call_timeout_seconds: float, server: str = "unknown"
+    ) -> None:
         self._session = session
         self._timeout = call_timeout_seconds
+        self.server = server
+        self.calls: list[dict[str, Any]] = []
 
     async def _call(self, tool: str, arguments: dict[str, Any]) -> CallToolResult:
+        started_at = datetime.now(UTC)
         started = time.monotonic()
         try:
             async with asyncio.timeout(self._timeout):
                 result = await self._session.call_tool(tool, arguments)
         except TimeoutError as exc:
+            self._record(tool, False, started, started_at)
             raise PlaywrightError(f"{tool} timed out after {self._timeout}s") from exc
-        logger.info(
-            "MCP %s ok=%s %.0fms", tool, not result.is_error, (time.monotonic() - started) * 1000
-        )
+        self._record(tool, not result.is_error, started, started_at)
         if result.is_error:
             raise PlaywrightError(f"{tool}: {_text(result)[:500]}")
         return result
+
+    def _record(self, tool: str, ok: bool, started: float, started_at: datetime) -> None:
+        duration_ms = round((time.monotonic() - started) * 1000)
+        logger.info("MCP %s ok=%s %dms", tool, ok, duration_ms)
+        if len(self.calls) < MAX_RECORDED_CALLS:
+            self.calls.append(
+                {"tool": tool, "ok": ok, "duration_ms": duration_ms, "at": started_at}
+            )
 
     async def navigate(self, url: str) -> PageInfo:
         return parse_page_info(_text(await self._call("browser_navigate", {"url": url})))
@@ -149,9 +168,10 @@ async def open_session(url: str, call_timeout_seconds: float) -> AsyncIterator[P
             streamable_http_client(url, http_client=http) as (read, write),
             ClientSession(read, write) as session,
         ):
-            await session.initialize()
+            init = await session.initialize()
             ready = True
-            browser = PlaywrightSession(session, call_timeout_seconds)
+            server = f"{init.server_info.name} {init.server_info.version}"
+            browser = PlaywrightSession(session, call_timeout_seconds, server)
             try:
                 yield browser
             finally:

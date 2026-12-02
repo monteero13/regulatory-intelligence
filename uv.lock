@@ -128,14 +128,14 @@ name = "browser"
 version = "0.1.0"
 source = { editable = "services/browser" }
 dependencies = [
-    { name = "common", extra = ["llm"] },
+    { name = "common", extra = ["llm", "mongo"] },
     { name = "contracts" },
     { name = "mcp" },
 ]
 
 [package.metadata]
 requires-dist = [
-    { name = "common", extras = ["llm"], editable = "packages/common" },
+    { name = "common", extras = ["llm", "mongo"], editable = "packages/common" },
     { name = "contracts", editable = "packages/contracts" },
     { name = "mcp", specifier = ">=2.3" },
 ]

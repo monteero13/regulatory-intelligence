@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import Field, HttpUrl
+from pydantic import Field, HttpUrl, SecretStr
 
 from common.settings import BaseServiceSettings
 
@@ -8,6 +8,8 @@ from common.settings import BaseServiceSettings
 class BrowserSettings(BaseServiceSettings):
     service_name: str = "browser"
     artifacts_dir: Path
+    mongodb_uri: SecretStr
+    mongodb_database: str = "ri_business"
     playwright_mcp_url: HttpUrl
     mcp_call_timeout_seconds: float = Field(default=30, gt=0, le=120)
     investigation_timeout_seconds: float = Field(default=180, gt=0, le=900)

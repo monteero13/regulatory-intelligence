@@ -1,0 +1,11 @@
+{
+  "execution_id": "e1",
+  "status": "COMPLETED",
+  "screenshots": [],
+  "extracted": [],
+  "discovered_urls": [],
+  "document_refs": ["https://www.example.gov/docs/a.pdf"],
+  "navigation": [],
+  "selection": "deterministic",
+  "error": null
+}

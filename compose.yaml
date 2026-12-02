@@ -118,6 +118,7 @@ services:
     environment:
       <<: *app-env
       ARTIFACTS_DIR: /data/artifacts
+      MONGODB_URI: *mongodb-uri
       PLAYWRIGHT_MCP_URL: http://playwright-mcp:8931/mcp
       LLM_SELECTION_ENABLED: ${LLM_SELECTION_ENABLED:-false}
       LLM_PROVIDER: ${LLM_PROVIDER:-}
@@ -129,7 +130,9 @@ services:
     ports: ["127.0.0.1:8003:8000"]
     volumes: [artifacts-data:/data/artifacts]
     restart: unless-stopped
-    depends_on: [playwright-mcp]
+    depends_on:
+      mongodb: { condition: service_healthy }
+      playwright-mcp: { condition: service_started }
 
   # Fixture regulatory site for integration/e2e tests: docker compose --profile test up -d
   fixture-site:

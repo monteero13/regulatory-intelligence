@@ -28,6 +28,8 @@ Unknown fields are rejected.
 | `navigation[]` | `step`, `action`, `target`, `depth`, `outcome` (`ok`/`error`/`skipped`), `detail` |
 | `selection` | `deterministic`, `llm` or `none` |
 | `error` | reason when `FAILED` |
+| `investigation_id` | (v1.1, optional) id of the persisted record in `investigations` |
+| `tooling` | (v1.1, optional) `mcp_server` (name + version), `adapter_contract`, `mcp_calls`, `selector_model`, `selector_prompt_version` |
 
 ## Errors
 
