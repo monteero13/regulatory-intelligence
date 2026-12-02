@@ -103,3 +103,7 @@ class InvestigationResponse(BaseModel):
     # Added in v1.1 (optional, backwards compatible).
     investigation_id: str | None = None
     tooling: Tooling | None = None
+    # Added in v1.2 (optional, backwards compatible): the changed item itself is a document
+    # (its link points straight to a PDF/DOC). `document_refs` are the documents attached to or
+    # linked from the detail view, collected for later processing (ADR 0018).
+    detail_document_refs: list[str] = Field(default=[], max_length=MAX_RESOURCES)

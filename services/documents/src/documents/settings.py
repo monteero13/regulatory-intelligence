@@ -30,6 +30,7 @@ class DocumentsSettings(BaseServiceSettings):
     # Characters of each tool result fed back to the model. Keep
     # max_tool_calls x this well below the model's context (e.g. 1500 for an 8K local model).
     pdf_agent_max_result_chars: int = Field(default=6_000, ge=500, le=20_000)
+    browser_user_agent: str | None = None
 
     @model_validator(mode="after")
     def _agent_needs_llm(self) -> "DocumentsSettings":

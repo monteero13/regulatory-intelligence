@@ -52,3 +52,4 @@ def test_v1_0_response_without_tooling_still_parses() -> None:
     response = InvestigationResponse.model_validate_json(raw)
     assert response.tooling is None and response.investigation_id is None
     assert response.document_refs == ["https://www.example.gov/docs/a.pdf"]
+    assert response.detail_document_refs == []  # v1.2 field defaults for v1.0 producers

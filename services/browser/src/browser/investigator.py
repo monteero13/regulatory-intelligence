@@ -75,6 +75,7 @@ class _Run:
     extracted: list[ExtractedContent] = field(default_factory=list)
     discovered: dict[str, None] = field(default_factory=dict)
     documents: dict[str, None] = field(default_factory=dict)
+    detail_documents: dict[str, None] = field(default_factory=dict)
     visited: set[str] = field(default_factory=set)
     resources: int = 0
     selection: str = "none"
@@ -134,6 +135,10 @@ class Investigator:
                 await self._open_modal(browser, run, candidate)
             elif candidate.kind is CandidateKind.DIAGRAM_ELEMENT:
                 await self._explore_diagram(browser, run, candidate)
+            elif candidate.url and is_document(candidate.url):
+                # The changed item links straight to a document: that document is the detail view.
+                run.detail_documents[candidate.url] = None
+                run.step("detail_document", candidate.url, 1, "ok", candidate.name)
             elif candidate.url:
                 queue.append((candidate.url, 1))
 
@@ -148,6 +153,7 @@ class Investigator:
     async def _choose(
         self, browser: Browser, run: _Run, page_url: str, *, allow_llm: bool
     ) -> list[Candidate]:
+        allow_documents = allow_llm  # only on the source page: the changed item itself
         try:
             candidates = extract_candidates(await browser.snapshot(), page_url)
         except PlaywrightError as exc:
@@ -157,6 +163,7 @@ class Investigator:
             c
             for c in candidates
             if c.kind is not CandidateKind.LINK
+            or (c.url and is_document(c.url) and allow_documents)
             or (c.url and same_site(c.url, run.source_url) and not is_document(c.url))
         ]
         ranked = [c for c, _ in rank(usable, run.request.hints)][: self._max_actions]
@@ -200,7 +207,9 @@ class Investigator:
         except PlaywrightError as exc:
             run.step("extract", url, depth, "error", str(exc))
             return
-        self._record_links(run, content.get("links", []), url)
+        # Documents of the source page belong to every item of the list: only the one the
+        # changed item points to counts (detail document); the rest are just discovered.
+        self._record_links(run, content.get("links", []), url, attach=scenario is not Scenario.PAGE)
         self._extract(run, scenario, url, depth, label, str(content.get("text", "")))
         await self._screenshot(browser, run, url, depth)
 
@@ -242,14 +251,18 @@ class Investigator:
         self._extract(run, Scenario.DIAGRAM, url, 0, candidate.name, text)
         await self._screenshot(browser, run, url, 0)
 
-    def _record_links(self, run: _Run, links: list[dict[str, Any]], page_url: str) -> None:
+    def _record_links(
+        self, run: _Run, links: list[dict[str, Any]], page_url: str, *, attach: bool = True
+    ) -> None:
         for link in links:
             href = link.get("href")
             if not isinstance(href, str) or not href.startswith(("http://", "https://")):
                 continue
             url = canonical_url(href, page_url)
             if is_document(url):
-                if len(run.documents) < MAX_RESOURCES:
+                if not attach:
+                    run.discovered[url] = None
+                elif len(run.documents) < MAX_RESOURCES:
                     run.documents[url] = None
             elif url != run.source_url:
                 run.discovered[url] = None
@@ -305,6 +318,7 @@ class Investigator:
             extracted=run.extracted,
             discovered_urls=list(run.discovered),
             document_refs=list(run.documents),
+            detail_document_refs=list(run.detail_documents),
             navigation=run.steps,
             selection=run.selection,
             error=error,

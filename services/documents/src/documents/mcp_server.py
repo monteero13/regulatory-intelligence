@@ -54,6 +54,7 @@ class PdfMcpSettings(BaseServiceSettings):
     allowed_private_hosts: str = ""
     # Host headers accepted by the MCP endpoint (DNS-rebinding protection), comma-separated.
     mcp_allowed_hosts: str = "localhost:8000,127.0.0.1:8000"
+    browser_user_agent: str | None = None
 
 
 async def _guard[T](call: Awaitable[T]) -> T:
@@ -133,6 +134,7 @@ def build_app(settings: PdfMcpSettings | None = None) -> Starlette:
         allowed_private_hosts=frozenset(
             h.strip() for h in settings.allowed_private_hosts.split(",") if h.strip()
         ),
+        user_agent=settings.browser_user_agent,
     )
     library = PdfLibrary(
         ArtifactStore(settings.artifacts_dir), fetcher, max_pages=settings.max_pages

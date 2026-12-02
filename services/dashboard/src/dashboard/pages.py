@@ -266,7 +266,14 @@ def trace() -> None:
                 if text:
                     with st.popover(f"Texto: {extracted['scenario']} · {extracted['label'][:40]}"):
                         st.text(text.decode(errors="replace")[:5_000])
-            st.write("**Documentos descubiertos:**", response.get("document_refs") or "—")
+            st.write(
+                "**El cambio es un documento (revisado con el MCP de PDF):**",
+                response.get("detail_document_refs") or "—",
+            )
+            st.write(
+                "**Documentos adjuntos o enlazados (recopilados para identificar parámetros):**",
+                response.get("document_refs") or "—",
+            )
             st.write("**Navegación:**")
             st.dataframe(
                 pd.DataFrame(response.get("navigation") or []),

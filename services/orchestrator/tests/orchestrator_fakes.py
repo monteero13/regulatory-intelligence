@@ -104,9 +104,17 @@ class FakeInvestigator:
         return self.result
 
 
-def investigation(*document_refs: str, status: str = "COMPLETED") -> InvestigationResponse:
+def investigation(
+    *detail_refs: str, attached: tuple[str, ...] = (), status: str = "COMPLETED"
+) -> InvestigationResponse:
+    """`detail_refs`: the changed item is a document (screened); `attached`: collected only."""
     return InvestigationResponse.model_validate(
-        {"execution_id": "e", "status": status, "document_refs": list(document_refs)}
+        {
+            "execution_id": "e",
+            "status": status,
+            "detail_document_refs": list(detail_refs),
+            "document_refs": list(attached),
+        }
     )
 
 

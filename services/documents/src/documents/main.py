@@ -42,6 +42,7 @@ def build_app(settings: DocumentsSettings | None = None) -> FastAPI:
                     http,
                     max_bytes=settings.max_document_bytes,
                     allowed_private_hosts=settings.allowed_private_host_set,
+                    user_agent=settings.browser_user_agent,
                 ),
                 ArtifactStore(settings.artifacts_dir),
                 DocumentRepository(mongo[settings.mongodb_database]),

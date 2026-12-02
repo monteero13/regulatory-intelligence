@@ -119,7 +119,10 @@ class WorkflowNodes:
         if is_document_url(str(change.source_url)):
             # The monitored URL is itself a document: screen it directly, no browser needed.
             return {
-                "investigation": {"status": "DOCUMENT", "document_refs": [str(change.source_url)]}
+                "investigation": {
+                    "status": "DOCUMENT",
+                    "detail_document_refs": [str(change.source_url)],
+                }
             }
         request = InvestigationRequest(
             execution_id=state["execution_id"],
@@ -139,9 +142,20 @@ class WorkflowNodes:
         return {"investigation": summarize_investigation(response)}
 
     async def discover_documents(self, state: WorkflowState) -> Update:
-        refs = (state.get("investigation") or {}).get("document_refs") or []
-        unique = list(dict.fromkeys(refs))[:MAX_DOCUMENTS]
-        return {"document_refs": unique}
+        """Detail documents (the change itself is a document) are screened now; documents
+        attached to or linked from the detail view are only collected for later processing
+        (parameter identification, ADR 0018)."""
+        investigation = state.get("investigation") or {}
+        detail = list(dict.fromkeys(investigation.get("detail_document_refs") or []))
+        attached = [
+            ref
+            for ref in dict.fromkeys(investigation.get("document_refs") or [])
+            if ref not in detail
+        ]
+        return {
+            "detail_document_refs": detail[:MAX_DOCUMENTS],
+            "document_refs": attached[:MAX_DOCUMENTS],
+        }
 
     async def screen_documents(self, state: WorkflowState) -> Update:
         context = RegulatoryContext.model_validate(state.get("regulatory_context") or {})
@@ -149,7 +163,7 @@ class WorkflowNodes:
         parameters = knowledge_terms(context, ContextKind.PARAMETER)
         results: list[dict[str, Any]] = []
         errors: list[ErrorRecord] = []
-        for url in state.get("document_refs", []):
+        for url in state.get("detail_document_refs", []):
             request = ScreeningRequest(
                 execution_id=state["execution_id"],
                 correlation_id=state["correlation_id"],
@@ -226,6 +240,7 @@ class WorkflowNodes:
                 "classification": state.get("classification"),
                 "investigation": state.get("investigation"),
                 "document_results": state.get("document_results", []),
+                "document_refs": state.get("document_refs", []),
             },
         }
 
@@ -294,6 +309,7 @@ def summarize_investigation(response: InvestigationResponse) -> dict[str, Any]:
             for e in response.extracted
         ],
         "document_refs": response.document_refs,
+        "detail_document_refs": response.detail_document_refs,
         "discovered_urls": response.discovered_urls[:MAX_DISCOVERED_URLS],
         "navigation_steps": len(response.navigation),
     }
@@ -330,9 +346,11 @@ def is_document_url(url: str) -> bool:
 def decide(state: WorkflowState) -> tuple[ClassificationStatus, str]:
     """Final decision (ADR 0017). Pure function.
 
-    The reassessment (LLM with the investigated evidence) decides when it exists; a relevant
-    screened document always makes the change relevant; undecided documents or an evidence-
-    based AMBIGUOUS go to human review. Without any investigated evidence, the change-only
+    The reassessment (LLM with the investigated evidence) decides when it exists. A relevant
+    screened document it does not accept may belong to another notice on the same page (e.g. a
+    sidebar), so the conflict goes to human review; so do undecided documents and an evidence-
+    based AMBIGUOUS. Without a reassessment a relevant document makes the change relevant.
+    Without any investigated evidence, the change-only
     classification stands, except that RELEVANT/AMBIGUOUS cannot be confirmed -> review.
     """
     classification = state.get("classification")
@@ -343,20 +361,25 @@ def decide(state: WorkflowState) -> tuple[ClassificationStatus, str]:
         return initial, "classification"
 
     screened = state.get("document_results", [])
-    if any(r.get("relevant") is True for r in screened):
-        return ClassificationStatus.RELEVANT, "relevant document found"
-
+    relevant_document = any(r.get("relevant") is True for r in screened)
     reassessment = state.get("reassessment")
     if reassessment and reassessment.get("status") != ClassificationStatus.ERROR:
         final = ClassificationStatus(reassessment["status"])
         if final is ClassificationStatus.AMBIGUOUS:
             return ClassificationStatus.PENDING_REVIEW, "still ambiguous after investigation"
+        if relevant_document and final is not ClassificationStatus.RELEVANT:
+            return (
+                ClassificationStatus.PENDING_REVIEW,
+                "a linked document looks relevant but the change does not",
+            )
         if (
             any(r.get("relevant") is None for r in screened)
             and final is not ClassificationStatus.RELEVANT
         ):
             return ClassificationStatus.PENDING_REVIEW, "some documents could not be screened"
         return final, "reassessed with investigated evidence"
+    if relevant_document:
+        return ClassificationStatus.RELEVANT, "relevant document found"
 
     investigation = state.get("investigation") or {}
     investigated = investigation.get("status") in ("COMPLETED", "DOCUMENT")

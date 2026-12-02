@@ -48,7 +48,7 @@ def route_after_classification(state: WorkflowState) -> str:
 
 
 def route_after_discovery(state: WorkflowState) -> str:
-    return "screen_documents" if state.get("document_refs") else REASSESS
+    return "screen_documents" if state.get("detail_document_refs") else REASSESS
 
 
 def build_graph(

@@ -214,3 +214,22 @@ def test_no_match_and_no_selector_captures_source_page_only(
     result = _run(tmp_path, FakeBrowser(), hints=hints)
     assert result.selection == "none"
     assert [e.scenario for e in result.extracted] == [Scenario.PAGE]
+
+
+def test_changed_item_linking_a_document_is_the_detail_document(tmp_path: Path) -> None:
+    class NoticeList(FakeBrowser):
+        async def snapshot(self) -> str:
+            if self.url != SOURCE:
+                return await super().snapshot()
+            return """- generic [ref=e1]:
+  - link "Public consultation on the 2 GHz band" [ref=e2]:
+    - /url: /docs/2ghz-mss.pdf
+  - link "Registration of four technical codes" [ref=e3]:
+    - /url: /docs/technical-codes.pdf
+"""
+
+    browser = NoticeList()
+    result = _run(tmp_path, browser, hints=["Public consultation on the 2 GHz band for MSS"])
+    assert result.detail_document_refs == ["http://regulator/docs/2ghz-mss.pdf"]
+    assert result.document_refs == []  # list-page documents are not attached to the change
+    assert browser.navigations == [SOURCE]  # documents are never opened by the browser

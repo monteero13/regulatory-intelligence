@@ -43,6 +43,7 @@ def summarize(update: dict[str, Any]) -> dict[str, Any]:
                 "selection": value.get("selection"),
                 "screenshots": len(value.get("screenshot_refs") or []),
                 "documents": len(value.get("document_refs") or []),
+                "detail_documents": len(value.get("detail_document_refs") or []),
             }
         elif key == "document_results":
             summary["documents"] = [
