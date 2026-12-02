@@ -12,6 +12,7 @@ from pymongo import AsyncMongoClient
 from common.app import create_app
 from common.checks import mongo_check, postgres_check, rabbitmq_check
 from common.llm import LLMSettings, build_chat_model
+from common.llm_audit import mongo_recorder
 from orchestrator.classifier import RelevanceClassifier, structured
 from orchestrator.clients import HttpInvestigator, HttpScreener
 from orchestrator.consumer import ChangeConsumer, declare_topology
@@ -28,6 +29,7 @@ from orchestrator.repository import (
     MongoAssessmentStore,
     MongoChangeReader,
     MongoExecutionHistory,
+    MongoNodeEvents,
 )
 from orchestrator.runner import WorkflowRunner
 from orchestrator.settings import OrchestratorSettings
@@ -93,6 +95,7 @@ async def _build_runner(
     settings: OrchestratorSettings, stack: AsyncExitStack
 ) -> tuple[WorkflowRunner, MongoExecutionHistory]:
     llm = LLMSettings()  # fails fast if LLM_* is incomplete
+    audit = mongo_recorder(settings.mongodb_uri.get_secret_value(), settings.mongodb_database)
     mongo: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(
         settings.mongodb_uri.get_secret_value()
     )
@@ -110,7 +113,7 @@ async def _build_runner(
         changes=MongoChangeReader(db),
         knowledge=StaticKnowledgeProvider(settings.knowledge_static_path),
         classifier=RelevanceClassifier(
-            structured(build_chat_model(llm)),
+            structured(build_chat_model(llm, service="orchestrator", audit_recorder=audit)),
             llm.model_identifier,
             timeout_seconds=llm.timeout_seconds,
             max_attempts=llm.max_attempts,
@@ -125,6 +128,7 @@ async def _build_runner(
         checkpointer,
         node_timeout_seconds=settings.node_timeout_seconds,
         max_attempts=settings.node_max_attempts,
+        observer=MongoNodeEvents(db),
     )
     return WorkflowRunner(graph), MongoExecutionHistory(db)
 

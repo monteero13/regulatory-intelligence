@@ -174,9 +174,10 @@ def test_change_is_traceable_across_all_services() -> None:
     # Execution history (orchestrator consumer)
     assert trace["execution"]["attempt_count"] == 1
     assert trace["execution"]["attempts"][0]["outcome"] == "COMPLETED"
-    # Assessment: ambiguous -> investigated -> document not screenable without LLM -> review
+    # Assessment: ambiguous -> investigated -> document screened (LLM on) or undecided (LLM off)
     assessment = trace["assessment"]
-    assert assessment["final_result"]["status"] == "PENDING_REVIEW"
+    assert assessment["final_result"]["status"] in {"PENDING_REVIEW", "RELEVANT"}
+    assert assessment["final_result"]["reason"] != "classification"  # went through investigation
     assert assessment["classifier"] == "fake:model"
     assert assessment["prompt_version"] == "classify_relevance/v1"
     # Browser investigation with tool versions and MCP call metadata

@@ -137,8 +137,8 @@ class WorkflowNodes:
 
     async def screen_documents(self, state: WorkflowState) -> Update:
         context = RegulatoryContext.model_validate(state.get("regulatory_context") or {})
-        technologies = [i.content for i in context.items if i.kind is ContextKind.TECHNOLOGY]
-        parameters = [i.content for i in context.items if i.kind is ContextKind.PARAMETER]
+        technologies = knowledge_terms(context, ContextKind.TECHNOLOGY)
+        parameters = knowledge_terms(context, ContextKind.PARAMETER)
         results: list[dict[str, Any]] = []
         errors: list[ErrorRecord] = []
         for url in state.get("document_refs", []):
@@ -200,6 +200,19 @@ class WorkflowNodes:
             NODE_ERRORS.labels(error["node"], error["kind"]).inc()
         logger.info("Assessment persisted: %s", final_status)
         return {}
+
+
+def knowledge_terms(context: RegulatoryContext, kind: ContextKind) -> list[str]:
+    """Individual search terms: items group synonyms/translations as "a / b / c"."""
+    terms: list[str] = []
+    for item in context.items:
+        if item.kind is not kind:
+            continue
+        for term in item.content.replace(";", " / ").split(" / "):
+            term = term.strip()
+            if len(term) >= 3 and term.casefold() not in {t.casefold() for t in terms}:
+                terms.append(term)
+    return terms
 
 
 def investigation_hints(change: ChangeInput) -> list[str]:

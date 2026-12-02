@@ -44,6 +44,11 @@ known-first-party = ["browser", "common", "contracts", "documents", "ingestion",
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "S106"]
 "conftest.py" = ["S101"]
+# UI text and PromQL queries are long by nature; en dashes are intentional typography.
+"services/dashboard/src/dashboard/pages.py" = ["E501", "RUF001"]
+# Typographic characters are the subject of these modules.
+"packages/common/src/common/text.py" = ["RUF001"]
+"packages/common/tests/test_common_text.py" = ["RUF001"]
 
 [tool.mypy]
 python_version = "3.13"
@@ -51,6 +56,11 @@ strict = true
 plugins = ["pydantic.mypy"]
 files = ["services", "packages", "tests"]
 mypy_path = "services/orchestrator/tests:services/documents/tests"
+
+[[tool.mypy.overrides]]
+# pandas ships no type hints (only used for UI tables/charts).
+module = ["pandas"]
+ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 # PyMuPDF ships partial type hints.

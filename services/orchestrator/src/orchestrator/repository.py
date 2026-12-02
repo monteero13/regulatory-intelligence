@@ -10,6 +10,7 @@ from orchestrator.state import execution_id_for
 CHANGES = "changes"
 ASSESSMENTS = "assessments"
 EXECUTIONS = "executions"
+NODE_EVENTS = "node_events"
 MAX_ATTEMPTS_KEPT = 50
 
 
@@ -60,6 +61,16 @@ class MongoExecutionHistory:
             },
             upsert=True,
         )
+
+
+class MongoNodeEvents:
+    """`node_events` (owner: orchestrator): per-node timeline of each execution (ADR 0015)."""
+
+    def __init__(self, db: AsyncDatabase[dict[str, Any]]) -> None:
+        self._events = db[NODE_EVENTS]
+
+    async def record(self, event: dict[str, Any]) -> None:
+        await self._events.insert_one(dict(event))
 
 
 class MongoAssessmentStore:

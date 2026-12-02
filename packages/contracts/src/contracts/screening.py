@@ -7,7 +7,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl
 
-MAX_CONTEXT_TERMS = 50
+MAX_CONTEXT_TERMS = 100  # v1.1: raised from 50 (backwards compatible)
 MAX_FINDINGS = 30
 MAX_QUOTE_CHARS = 500
 

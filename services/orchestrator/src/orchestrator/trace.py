@@ -37,6 +37,18 @@ async def build_trace(db: AsyncDatabase[dict[str, Any]], change_id: str) -> dict
     screenings = await db["screenings"].find({"_id": {"$in": screening_ids}}).to_list(MAX_ITEMS)
 
     by_id = {s["_id"]: s["result"] for s in screenings}
+    nodes = await (
+        db["node_events"]
+        .find({"execution_id": execution_id}, {"_id": 0})
+        .sort("started_at", 1)
+        .to_list(200)
+    )
+    llm_calls = await (
+        db["llm_interactions"]
+        .find({"change_id": change_id})
+        .sort("created_at", 1)
+        .to_list(MAX_ITEMS * 2)
+    )
     records = [change, execution, assessment, *investigations, *links]
     return {
         "change_id": change_id,
@@ -49,5 +61,7 @@ async def build_trace(db: AsyncDatabase[dict[str, Any]], change_id: str) -> dict
         "execution": execution,
         "assessment": assessment,
         "investigations": investigations,
+        "nodes": nodes,
+        "llm_interactions": llm_calls,
         "documents": [link | {"screening": by_id.get(link.get("screening_id"))} for link in links],
     }

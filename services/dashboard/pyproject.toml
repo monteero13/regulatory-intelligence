@@ -1,0 +1,22 @@
+[project]
+name = "dashboard"
+version = "0.1.0"
+description = "Read-only monitoring UI for the platform (Streamlit)"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    # Settings and artifact storage reader.
+    "common",
+    # Read-only access to the business collections.
+    "pymongo>=4.13",
+    # Trace API, Prometheus, RabbitMQ management, readiness probes.
+    "httpx>=0.28",
+    # Monitoring UI requested by the user (ADR 0014); brings pandas for tables/charts.
+    "streamlit>=1.68",
+]
+
+[tool.uv.sources]
+common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"

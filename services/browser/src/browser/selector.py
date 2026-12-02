@@ -10,6 +10,7 @@ from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from browser.candidates import Candidate
+from common.llm_audit import llm_purpose
 
 logger = logging.getLogger(__name__)
 
@@ -61,7 +62,8 @@ class LLMCandidateSelector:
         ]
         try:
             async with asyncio.timeout(self._timeout):
-                raw = await self._model.ainvoke(messages)
+                with llm_purpose("select_candidates", PROMPT_VERSION):
+                    raw = await self._model.ainvoke(messages)
             selection = raw if isinstance(raw, Selection) else Selection.model_validate(raw)
         except Exception:
             logger.exception("LLM candidate selection failed")

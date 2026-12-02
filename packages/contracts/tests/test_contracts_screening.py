@@ -25,7 +25,7 @@ def test_request_round_trip() -> None:
 
 @pytest.mark.parametrize(
     "overrides",
-    [{"document_url": "not a url"}, {"technologies": ["x"] * 51}, {"unknown": 1}],
+    [{"document_url": "not a url"}, {"technologies": ["x"] * 101}, {"unknown": 1}],
 )
 def test_request_validation(overrides: dict[str, object]) -> None:
     with pytest.raises(ValidationError):

@@ -93,9 +93,11 @@ def _screener(
     settings: DocumentsSettings,
 ) -> tuple[DocumentScreener, str, PdfScreeningAgent | None]:
     from common.llm import LLMSettings, build_chat_model
+    from common.llm_audit import mongo_recorder
 
     llm = LLMSettings()  # fails fast if LLM_* is incomplete
-    model = build_chat_model(llm)
+    audit = mongo_recorder(settings.mongodb_uri.get_secret_value(), settings.mongodb_database)
+    model = build_chat_model(llm, service="documents", audit_recorder=audit)
     screener = DocumentScreener(
         structured(model), timeout_seconds=llm.timeout_seconds, max_attempts=llm.max_attempts
     )
@@ -105,6 +107,7 @@ def _screener(
             http_connector(settings.pdf_mcp_url),
             max_tool_calls=settings.pdf_agent_max_tool_calls,
             timeout_seconds=settings.pdf_agent_timeout_seconds,
+            max_result_chars=settings.pdf_agent_max_result_chars,
         )
         if settings.pdf_agent_enabled
         else None

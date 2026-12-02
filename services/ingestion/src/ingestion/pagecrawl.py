@@ -31,12 +31,37 @@ class _External(BaseModel):
     model_config = ConfigDict(extra="ignore", frozen=True)
 
 
+class PageCrawlReading(_External):
+    """One element's value in one check (`Check.elements` in the spec)."""
+
+    element_id: int
+    contents: str | None = None
+    changed: int | None = None
+    difference: float | None = None
+
+
+class PageCrawlElement(_External):
+    """A tracked element of a page (`TrackedElement` in the spec)."""
+
+    id: int
+    label: str | None = None
+    type: str | None = None
+
+
 class PageCrawlCheck(_External):
     id: int
     status: str
     created_at: datetime
     ai_summary: str | None = None
     priority_score: str | None = None
+    visual_diff: int | None = None
+    # Object keyed by element id; the API sends [] when a check has no readings.
+    elements: dict[str, PageCrawlReading] = {}
+
+    @field_validator("elements", mode="before")
+    @classmethod
+    def _empty_list_is_empty(cls, value: object) -> object:
+        return {} if value == [] or value is None else value
 
     @field_validator("created_at")
     @classmethod
@@ -48,8 +73,10 @@ class PageCrawlCheck(_External):
 class PageCrawlPage(_External):
     id: int
     name: str | None = None
+    slug: str | None = None
     url: str
     status: str | None = None
+    elements: list[PageCrawlElement] = []
 
 
 class PageCrawlHistory(PageCrawlPage):
@@ -99,6 +126,36 @@ class PageCrawlClient:
                 return None
             raise
         return response.text
+
+    async def get_diff_markdown(self, page_id: int, check_id: int) -> str | None:
+        try:
+            response = await self._get(
+                "diff_markdown", f"/api/pages/{page_id}/checks/{check_id}/diff.markdown", {}
+            )
+        except PageCrawlError as exc:
+            if exc.status_code == 404:
+                return None
+            raise
+        return response.text
+
+    async def get_image(self, kind: str, page_id: int, check_id: int) -> tuple[bytes, str] | None:
+        """kind: before_after | diff_card | visual_diff. Returns (bytes, content-type), or None
+        when PageCrawl has nothing to show (404 or its placeholder PNG for before/after)."""
+        path = {
+            "before_after": "before-after.jpg",
+            "diff_card": "diff.png",
+            "visual_diff": "diff",
+        }[kind]
+        try:
+            response = await self._get(kind, f"/api/pages/{page_id}/checks/{check_id}/{path}", {})
+        except PageCrawlError as exc:
+            if exc.status_code == 404:
+                return None
+            raise
+        content_type = response.headers.get("content-type", "").split(";")[0]
+        if kind == "before_after" and content_type != "image/jpeg":
+            return None  # documented placeholder PNG: nothing to compare
+        return response.content, content_type
 
     async def _get(self, operation: str, path: str, params: dict[str, Any]) -> httpx.Response:
         if self._workspace_id is not None:
