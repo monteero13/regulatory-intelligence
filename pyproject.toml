@@ -30,6 +30,7 @@ default-groups = ["dev", "integration"]
 
 [tool.uv.workspace]
 members = ["services/*", "packages/*"]
+exclude = ["services/web"]  # static frontend, no Python package
 
 [tool.ruff]
 line-length = 100

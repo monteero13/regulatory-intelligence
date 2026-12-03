@@ -185,6 +185,14 @@ services:
     depends_on:
       mongodb: { condition: service_healthy }
 
+  # Public-facing web app (static, read-only; local only until authentication exists).
+  web:
+    build: { context: ., dockerfile: services/web/Dockerfile }
+    ports: ["127.0.0.1:8080:8080"]
+    restart: unless-stopped
+    depends_on:
+      orchestrator: { condition: service_healthy }
+
   # Fixture regulatory site for integration/e2e tests: docker compose --profile test up -d
   fixture-site:
     image: nginx:1.27-alpine

@@ -1,11 +1,13 @@
 import logging
+import mimetypes
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any
 
 import aio_pika
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query, Response
+from fastapi.responses import PlainTextResponse
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from pymongo import AsyncMongoClient
 
@@ -13,6 +15,7 @@ from common.app import create_app
 from common.checks import mongo_check, postgres_check, rabbitmq_check
 from common.llm import LLMSettings, build_chat_model
 from common.llm_audit import mongo_recorder
+from common.storage import ArtifactStore
 from orchestrator.classifier import RelevanceClassifier, structured
 from orchestrator.clients import HttpInvestigator, HttpScreener
 from orchestrator.consumer import ChangeConsumer, declare_topology
@@ -34,7 +37,7 @@ from orchestrator.repository import (
 )
 from orchestrator.runner import WorkflowRunner
 from orchestrator.settings import OrchestratorSettings
-from orchestrator.trace import build_trace
+from orchestrator.trace import build_trace, list_changes
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +48,7 @@ def build_app(settings: OrchestratorSettings | None = None) -> FastAPI:
     trace_mongo: AsyncMongoClient[dict[str, Any]] = AsyncMongoClient(
         settings.mongodb_uri.get_secret_value()
     )
+    artifacts = ArtifactStore(settings.artifacts_dir) if settings.artifacts_dir else None
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -88,6 +92,34 @@ def build_app(settings: OrchestratorSettings | None = None) -> FastAPI:
         if result is None:
             raise HTTPException(404, "unknown change")
         return result
+
+    @app.get("/v1/changes")
+    async def changes(limit: int = Query(300, ge=1, le=1000)) -> list[dict[str, Any]]:
+        """Recent changes with their assessment status (read model for the web app)."""
+        return await list_changes(trace_mongo[settings.mongodb_database], limit)
+
+    @app.get("/v1/changes/{change_id}/diff", response_class=PlainTextResponse)
+    async def change_diff(change_id: str) -> str:
+        doc = await trace_mongo[settings.mongodb_database]["changes"].find_one(
+            {"_id": change_id}, {"diff": 1}
+        )
+        if doc is None:
+            raise HTTPException(404, "unknown change")
+        return str(doc.get("diff") or "")
+
+    @app.get("/v1/artifacts")
+    async def artifact(ref: str) -> Response:
+        """Screenshots, extracted text and PageCrawl images by reference (read-only volume)."""
+        if artifacts is None:
+            raise HTTPException(404, "artifact storage not configured")
+        try:
+            data = artifacts.get(ref)
+        except (ValueError, OSError) as exc:
+            raise HTTPException(404, "unknown artifact") from exc
+        media_type = mimetypes.guess_type(ref)[0] or "application/octet-stream"
+        if media_type.startswith("text/"):
+            media_type = "text/plain; charset=utf-8"  # untrusted content: never rendered as HTML
+        return Response(data, media_type=media_type, headers={"X-Content-Type-Options": "nosniff"})
 
     return app
 
