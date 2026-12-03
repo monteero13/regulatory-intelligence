@@ -1,0 +1,577 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T01:27:56+00:00",
+  "title": "Design System: Regulatory Changes",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Chart Stock",
+        "canonical": "oklch(98.7% 0.004 106)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242423",
+          "#40403e",
+          "#5e5e5b",
+          "#7d7d7b",
+          "#9e9e9c",
+          "#c4c4c2",
+          "#eeeeed"
+        ]
+      },
+      "paper-sunk": {
+        "role": "neutral",
+        "displayName": "Sunk Stock",
+        "canonical": "oklch(95.8% 0.007 97)",
+        "tonalRamp": [
+          "#0b0b0a",
+          "#242422",
+          "#40403d",
+          "#5e5e5a",
+          "#7e7d79",
+          "#9f9e9b",
+          "#c5c4c1",
+          "#efeeec"
+        ]
+      },
+      "paper-raised": {
+        "role": "neutral",
+        "displayName": "Raised Stock",
+        "canonical": "oklch(100.0% 0.000 90)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#404040",
+          "#5d5d5d",
+          "#7d7d7d",
+          "#9e9e9e",
+          "#c4c4c4",
+          "#eeeeee"
+        ]
+      },
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink Navy",
+        "canonical": "oklch(25.9% 0.025 261)",
+        "tonalRamp": [
+          "#090b10",
+          "#20242b",
+          "#3a404a",
+          "#575e6b",
+          "#757e8c",
+          "#989fab",
+          "#bec4cf",
+          "#eaeff6"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink 2",
+        "canonical": "oklch(43.8% 0.030 265)",
+        "tonalRamp": [
+          "#080b11",
+          "#20242d",
+          "#3a404c",
+          "#565e6d",
+          "#757d8f",
+          "#979fae",
+          "#bec4d1",
+          "#eaeff8"
+        ]
+      },
+      "ink-3": {
+        "role": "neutral",
+        "displayName": "Ink 3",
+        "canonical": "oklch(55.4% 0.027 264)",
+        "tonalRamp": [
+          "#090b10",
+          "#20242c",
+          "#3a404b",
+          "#575e6c",
+          "#767d8d",
+          "#989fac",
+          "#bfc4cf",
+          "#eaeff7"
+        ]
+      },
+      "rule-soft": {
+        "role": "neutral",
+        "displayName": "Soft Rule",
+        "canonical": "oklch(86.6% 0.011 95)",
+        "tonalRamp": [
+          "#0c0b09",
+          "#252420",
+          "#41403b",
+          "#5f5e57",
+          "#7f7d76",
+          "#a09e98",
+          "#c5c4bf",
+          "#efeeeb"
+        ]
+      },
+      "focus": {
+        "role": "neutral",
+        "displayName": "Focus Blue",
+        "canonical": "oklch(52.5% 0.196 264)",
+        "tonalRamp": [
+          "#000430",
+          "#041c5c",
+          "#13378c",
+          "#2654bf",
+          "#4175e9",
+          "#6b9bfe",
+          "#9bc3ff",
+          "#d0efff"
+        ]
+      },
+      "relevant": {
+        "role": "secondary",
+        "displayName": "Relevant Green",
+        "canonical": "oklch(51.5% 0.110 157)",
+        "tonalRamp": [
+          "#001104",
+          "#002d16",
+          "#094c2d",
+          "#1f6e46",
+          "#409064",
+          "#6faf88",
+          "#9fd2b2",
+          "#d4f9e1"
+        ]
+      },
+      "review": {
+        "role": "secondary",
+        "displayName": "Review Amber (text)",
+        "canonical": "oklch(58.7% 0.125 74)",
+        "tonalRamp": [
+          "#180600",
+          "#391c00",
+          "#5d3600",
+          "#835100",
+          "#a77117",
+          "#c49555",
+          "#e3bd8b",
+          "#ffeac5"
+        ]
+      },
+      "review-key": {
+        "role": "secondary",
+        "displayName": "Review Amber (key)",
+        "canonical": "oklch(68.0% 0.139 76)",
+        "tonalRamp": [
+          "#190500",
+          "#3a1b00",
+          "#5f3500",
+          "#855000",
+          "#a97000",
+          "#c69448",
+          "#e6bd83",
+          "#ffe9c0"
+        ]
+      },
+      "not-relevant": {
+        "role": "secondary",
+        "displayName": "Slate Blue",
+        "canonical": "oklch(54.2% 0.124 257)",
+        "tonalRamp": [
+          "#000a22",
+          "#092347",
+          "#1c3f70",
+          "#315d9c",
+          "#4e7ec2",
+          "#77a0dc",
+          "#a4c6f7",
+          "#d7f1ff"
+        ]
+      },
+      "error": {
+        "role": "secondary",
+        "displayName": "Signal Red",
+        "canonical": "oklch(55.6% 0.168 32)",
+        "tonalRamp": [
+          "#230000",
+          "#4a0400",
+          "#741a0c",
+          "#a2301f",
+          "#ca503d",
+          "#e57c69",
+          "#ffaa99",
+          "#ffdccf"
+        ]
+      },
+      "noise": {
+        "role": "secondary",
+        "displayName": "Noise Grey",
+        "canonical": "oklch(61.1% 0.026 262)",
+        "tonalRamp": [
+          "#080b10",
+          "#20242c",
+          "#3a404b",
+          "#565e6c",
+          "#757e8d",
+          "#979fac",
+          "#bec4cf",
+          "#eaeff7"
+        ]
+      },
+      "relevant-tint": {
+        "role": "secondary",
+        "displayName": "Relevant Tint",
+        "canonical": "oklch(94.5% 0.019 158)",
+        "tonalRamp": [
+          "#080c0a",
+          "#202622",
+          "#3a423d",
+          "#56615a",
+          "#758179",
+          "#97a19b",
+          "#bec7c1",
+          "#eaf0ec"
+        ]
+      },
+      "review-tint": {
+        "role": "secondary",
+        "displayName": "Review Tint",
+        "canonical": "oklch(95.8% 0.032 85)",
+        "tonalRamp": [
+          "#0e0b05",
+          "#282319",
+          "#463f31",
+          "#655d4b",
+          "#867c69",
+          "#a69e8d",
+          "#cac3b5",
+          "#f3eee4"
+        ]
+      },
+      "not-relevant-tint": {
+        "role": "secondary",
+        "displayName": "Slate Tint",
+        "canonical": "oklch(94.4% 0.015 257)",
+        "tonalRamp": [
+          "#090b0e",
+          "#212429",
+          "#3c4046",
+          "#595e66",
+          "#787e86",
+          "#9a9fa6",
+          "#c0c4ca",
+          "#ebeff3"
+        ]
+      },
+      "error-tint": {
+        "role": "secondary",
+        "displayName": "Error Tint",
+        "canonical": "oklch(93.4% 0.023 34)",
+        "tonalRamp": [
+          "#0f0a08",
+          "#2a2220",
+          "#483d3a",
+          "#695a56",
+          "#8a7975",
+          "#a99b97",
+          "#cdc1be",
+          "#f5ecea"
+        ]
+      },
+      "noise-tint": {
+        "role": "secondary",
+        "displayName": "Noise Tint",
+        "canonical": "oklch(94.5% 0.005 258)",
+        "tonalRamp": [
+          "#0b0b0c",
+          "#232425",
+          "#3f4042",
+          "#5c5e60",
+          "#7c7d80",
+          "#9d9ea1",
+          "#c3c4c6",
+          "#edeef0"
+        ]
+      },
+      "band-intake": {
+        "role": "tertiary",
+        "displayName": "Intake Sand",
+        "canonical": "oklch(89.8% 0.024 91)",
+        "tonalRamp": [
+          "#0d0b06",
+          "#27241c",
+          "#434035",
+          "#625d50",
+          "#827d6e",
+          "#a39e91",
+          "#c8c4b9",
+          "#f1eee7"
+        ]
+      },
+      "band-classify": {
+        "role": "tertiary",
+        "displayName": "Classify Blue",
+        "canonical": "oklch(84.2% 0.044 256)",
+        "tonalRamp": [
+          "#060b13",
+          "#1c2531",
+          "#344151",
+          "#4f5f74",
+          "#6d7f96",
+          "#91a0b4",
+          "#b9c5d6",
+          "#e6effc"
+        ]
+      },
+      "band-investigate": {
+        "role": "tertiary",
+        "displayName": "Investigate Rose",
+        "canonical": "oklch(86.1% 0.055 355)",
+        "tonalRamp": [
+          "#13070c",
+          "#311d25",
+          "#523741",
+          "#75525f",
+          "#97717f",
+          "#b694a0",
+          "#d8bbc5",
+          "#fde8ef"
+        ]
+      },
+      "band-documents": {
+        "role": "tertiary",
+        "displayName": "Documents Straw",
+        "canonical": "oklch(90.4% 0.092 94)",
+        "tonalRamp": [
+          "#110a00",
+          "#2d2300",
+          "#4c3f0a",
+          "#6d5c1d",
+          "#8e7c3c",
+          "#ad9e69",
+          "#d0c49a",
+          "#f7efcf"
+        ]
+      },
+      "band-reassess": {
+        "role": "tertiary",
+        "displayName": "Reassess Mint",
+        "canonical": "oklch(88.0% 0.042 154)",
+        "tonalRamp": [
+          "#050e08",
+          "#1a281e",
+          "#334538",
+          "#4d6454",
+          "#6b8573",
+          "#8fa595",
+          "#b8c9bc",
+          "#e5f2e9"
+        ]
+      },
+      "band-close": {
+        "role": "tertiary",
+        "displayName": "Close Lilac",
+        "canonical": "oklch(86.5% 0.041 300)",
+        "tonalRamp": [
+          "#0c0912",
+          "#26212e",
+          "#423c4e",
+          "#605970",
+          "#807891",
+          "#a19ab0",
+          "#c6c1d3",
+          "#f0ecf9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Change title on the detail view."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Register page heading."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Detail section headings over an ink hairline."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All reading text, max 72ch."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Working size for tables, filters, meta, tabs, verdict labels."
+      },
+      "label": {
+        "displayName": "Band Label",
+        "purpose": "Uppercase band segment names only."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Diffs, extracted text, model conversations."
+      }
+    },
+    "shadows": [
+      {
+        "name": "segment-selected",
+        "value": "inset 0 -3px 0 #1d2430",
+        "purpose": "Only shadow: underline on the selected band segment."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "All state transitions."
+      },
+      {
+        "name": "row-hover",
+        "value": "120ms",
+        "purpose": "Register row background."
+      },
+      {
+        "name": "segment-hover",
+        "value": "140ms",
+        "purpose": "Band segment saturate filter."
+      },
+      {
+        "name": "disclosure",
+        "value": "160ms",
+        "purpose": "Disclosure chevron rotation."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "none",
+        "purpose": "All transitions removed under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "narrow",
+        "value": "60rem"
+      },
+      {
+        "name": "phone",
+        "value": "44rem"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Large Band",
+      "kind": "custom",
+      "refersTo": "band-large-segment",
+      "description": "Signature: the workflow drawn as a labelled allocation strip; segment width is duration, click selects a step.",
+      "html": "<div class=\"ds-band\" role=\"group\" aria-label=\"Workflow steps\"><button class=\"ds-seg\" style=\"flex:1;background:var(--band-intake)\"><span class=\"ds-name\">Load change</span><span class=\"ds-time\">1 ms</span></button><button class=\"ds-seg\" style=\"flex:3;background:var(--band-classify)\"><span class=\"ds-name\">Initial assessment</span><span class=\"ds-time\">9.8 s</span></button><button class=\"ds-seg\" aria-pressed=\"true\" style=\"flex:3.5;background:var(--band-investigate)\"><span class=\"ds-name\">Browser investigation</span><span class=\"ds-time\">12 s</span></button><button class=\"ds-seg\" style=\"flex:4;background:var(--band-reassess)\"><span class=\"ds-name\">Final assessment</span><span class=\"ds-time\">14 s</span></button><button class=\"ds-seg\" style=\"flex:1;background:var(--band-close)\"><span class=\"ds-name\">Saved</span><span class=\"ds-time\">11 ms</span></button></div>",
+      "css": ":host{--paper:#fbfbf8;--paper-sunk:#f2f1ec;--paper-raised:#fff;--ink:#1d2430;--ink-2:#4a5263;--ink-3:#6b7383;--rule:#1d2430;--rule-soft:#d5d3cb;--focus:#2b5fd9;--relevant:#1f7a4d;--review:#a86f00;--review-key:#c98a12;--not-relevant:#3d6fb6;--error:#c2412d;--noise:#7b8494;--review-tint:#fbf0d9;--error-tint:#f8e4df;--band-intake:#e3ddcc;--band-classify:#b9cde8;--band-investigate:#f0c3d3;--band-documents:#f3df98;--band-reassess:#c3e0cb;--band-close:#d6cdea;--sans:'Public Sans',system-ui,sans-serif} .ds-band{display:flex;min-height:4.25rem;border:1px solid var(--rule);background:var(--paper-raised);font-family:var(--sans)}.ds-seg{display:flex;flex-direction:column;justify-content:space-between;gap:.25rem;padding:.5rem .5rem .4rem;min-width:5.75rem;border:0;border-right:1px solid var(--rule);text-align:left;color:var(--ink);cursor:pointer;font:inherit;transition:filter 140ms cubic-bezier(.16,1,.3,1)}.ds-seg:last-child{border-right:0}.ds-seg:hover{filter:saturate(1.35) brightness(.97)}.ds-seg[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--ink)}.ds-seg:focus-visible{outline:2px solid var(--focus);outline-offset:2px}.ds-name{font-size:.6875rem;font-weight:700;line-height:1.25;text-transform:uppercase;letter-spacing:.05em}.ds-time{font-size:.6875rem;color:#343b48;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Mini Band",
+      "kind": "custom",
+      "refersTo": "band-mini",
+      "description": "The trace strip under each register row; includes a failed-step hatch.",
+      "html": "<div class=\"ds-mini\" role=\"img\" aria-label=\"Workflow\"><i style=\"flex:1;background:var(--band-intake)\"></i><i style=\"flex:3;background:var(--band-classify)\"></i><i style=\"flex:2;background:repeating-linear-gradient(135deg,var(--error) 0 3px,var(--error-tint) 3px 6px)\"></i><i style=\"flex:4;background:var(--band-reassess)\"></i><i style=\"flex:1;background:var(--band-close)\"></i></div>",
+      "css": ":host{--paper:#fbfbf8;--paper-sunk:#f2f1ec;--paper-raised:#fff;--ink:#1d2430;--ink-2:#4a5263;--ink-3:#6b7383;--rule:#1d2430;--rule-soft:#d5d3cb;--focus:#2b5fd9;--relevant:#1f7a4d;--review:#a86f00;--review-key:#c98a12;--not-relevant:#3d6fb6;--error:#c2412d;--noise:#7b8494;--review-tint:#fbf0d9;--error-tint:#f8e4df;--band-intake:#e3ddcc;--band-classify:#b9cde8;--band-investigate:#f0c3d3;--band-documents:#f3df98;--band-reassess:#c3e0cb;--band-close:#d6cdea;--sans:'Public Sans',system-ui,sans-serif} .ds-mini{display:flex;height:.5rem;max-width:30rem;border:1px solid var(--rule);background:var(--paper-raised)}.ds-mini>i{min-width:3px;border-right:1px solid var(--rule)}.ds-mini>i:last-child{border-right:0}"
+    },
+    {
+      "name": "Verdict Panel",
+      "kind": "card",
+      "refersTo": "verdict-panel-review",
+      "description": "Detail view verdict block: tinted by verdict, ink-outlined, with confidence and evidence.",
+      "html": "<section class=\"ds-panel\"><span class=\"ds-verdict\"><span class=\"ds-key\"></span>Needs review</span><span class=\"ds-reason\">Still ambiguous after investigation.</span><span class=\"ds-conf\"><span class=\"ds-steps\"><i class=\"on\"></i><i class=\"on\"></i><i></i></span>Medium</span><blockquote class=\"ds-quote\">“Public consultation on the 2 GHz band framework”<cite>From the detected change</cite></blockquote></section>",
+      "css": ":host{--paper:#fbfbf8;--paper-sunk:#f2f1ec;--paper-raised:#fff;--ink:#1d2430;--ink-2:#4a5263;--ink-3:#6b7383;--rule:#1d2430;--rule-soft:#d5d3cb;--focus:#2b5fd9;--relevant:#1f7a4d;--review:#a86f00;--review-key:#c98a12;--not-relevant:#3d6fb6;--error:#c2412d;--noise:#7b8494;--review-tint:#fbf0d9;--error-tint:#f8e4df;--band-intake:#e3ddcc;--band-classify:#b9cde8;--band-investigate:#f0c3d3;--band-documents:#f3df98;--band-reassess:#c3e0cb;--band-close:#d6cdea;--sans:'Public Sans',system-ui,sans-serif} .ds-panel{display:grid;gap:.5rem;max-width:28rem;padding:1rem 1.25rem;border:1px solid var(--rule);background:var(--review-tint);color:var(--ink);font:400 .9375rem/1.55 var(--sans)}.ds-verdict{display:inline-flex;align-items:center;gap:.5rem;font-size:1.25rem;font-weight:700;color:var(--review)}.ds-key{width:1rem;height:1rem;border:1px solid var(--rule);background:var(--review-key)}.ds-reason{font-size:.8125rem;color:var(--ink-2)}.ds-conf{display:inline-flex;align-items:center;gap:.5rem;font-size:.8125rem;color:var(--ink-2)}.ds-steps{display:inline-flex;gap:2px}.ds-steps i{width:.375rem;height:.75rem;border:1px solid var(--ink-2)}.ds-steps i.on{background:var(--ink-2)}.ds-quote{margin:.5rem 0 0;padding:.75rem 1rem;background:var(--paper-raised);border:1px solid var(--rule-soft);font-size:.8125rem}.ds-quote cite{display:block;margin-top:.375rem;font-style:normal;font-size:.75rem;color:var(--ink-3)}"
+    },
+    {
+      "name": "Verdict Labels",
+      "kind": "chip",
+      "refersTo": "status-option",
+      "description": "Key square plus word for each verdict; AMBIGUOUS is the hatched amber key.",
+      "html": "<div class=\"ds-vl\"><span data-s=\"rel\"><i></i>Relevant</span><span data-s=\"rev\"><i></i>Needs review</span><span data-s=\"amb\"><i></i>Ambiguous</span><span data-s=\"not\"><i></i>Not relevant</span><span data-s=\"err\"><i></i>Error</span><span data-s=\"noi\"><i></i>Technical noise</span></div>",
+      "css": ":host{--paper:#fbfbf8;--paper-sunk:#f2f1ec;--paper-raised:#fff;--ink:#1d2430;--ink-2:#4a5263;--ink-3:#6b7383;--rule:#1d2430;--rule-soft:#d5d3cb;--focus:#2b5fd9;--relevant:#1f7a4d;--review:#a86f00;--review-key:#c98a12;--not-relevant:#3d6fb6;--error:#c2412d;--noise:#7b8494;--review-tint:#fbf0d9;--error-tint:#f8e4df;--band-intake:#e3ddcc;--band-classify:#b9cde8;--band-investigate:#f0c3d3;--band-documents:#f3df98;--band-reassess:#c3e0cb;--band-close:#d6cdea;--sans:'Public Sans',system-ui,sans-serif} .ds-vl{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;font:600 .8125rem/1.55 var(--sans)}.ds-vl span{display:inline-flex;align-items:center;gap:.5rem}.ds-vl i{width:.75rem;height:.75rem;border:1px solid var(--rule)}[data-s=rel]{color:var(--relevant)}[data-s=rel] i{background:var(--relevant)}[data-s=rev],[data-s=amb]{color:var(--review)}[data-s=rev] i{background:var(--review-key)}[data-s=amb] i{background:repeating-linear-gradient(135deg,var(--review-key) 0 2px,#fff 2px 4px)}[data-s=not]{color:var(--not-relevant)}[data-s=not] i{background:var(--not-relevant)}[data-s=err]{color:var(--error)}[data-s=err] i{background:var(--error)}[data-s=noi]{color:var(--ink-3)}[data-s=noi] i{background:var(--noise)}"
+    },
+    {
+      "name": "Top Bar with Search",
+      "kind": "nav",
+      "refersTo": "topbar",
+      "description": "Sticky ink bar: miniature-band brand mark, product name, search field.",
+      "html": "<header class=\"ds-top\"><a class=\"ds-brand\" href=\"#\"><span class=\"ds-mark\"><i style=\"flex:1;background:var(--band-intake)\"></i><i style=\"flex:2;background:var(--band-classify)\"></i><i style=\"flex:3;background:var(--band-investigate)\"></i><i style=\"flex:1.5;background:var(--band-reassess)\"></i></span>Regulatory Changes</a><label class=\"ds-search\"><svg viewBox=\"0 0 20 20\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\"><circle cx=\"8.5\" cy=\"8.5\" r=\"5.5\"/><path d=\"m13 13 4.5 4.5\"/></svg><input type=\"search\" placeholder=\"Search summaries, pages, URLs\"></label></header>",
+      "css": ":host{--paper:#fbfbf8;--paper-sunk:#f2f1ec;--paper-raised:#fff;--ink:#1d2430;--ink-2:#4a5263;--ink-3:#6b7383;--rule:#1d2430;--rule-soft:#d5d3cb;--focus:#2b5fd9;--relevant:#1f7a4d;--review:#a86f00;--review-key:#c98a12;--not-relevant:#3d6fb6;--error:#c2412d;--noise:#7b8494;--review-tint:#fbf0d9;--error-tint:#f8e4df;--band-intake:#e3ddcc;--band-classify:#b9cde8;--band-investigate:#f0c3d3;--band-documents:#f3df98;--band-reassess:#c3e0cb;--band-close:#d6cdea;--sans:'Public Sans',system-ui,sans-serif} .ds-top{display:flex;align-items:center;gap:1.5rem;padding:.75rem 1.5rem;background:var(--ink);color:var(--paper);font-family:var(--sans)}.ds-brand{display:flex;align-items:center;gap:.75rem;font-weight:700;font-size:1rem;color:inherit;text-decoration:none;white-space:nowrap}.ds-mark{display:flex;width:2.25rem;height:.75rem;border:1px solid var(--paper)}.ds-mark i{border-right:1px solid var(--ink)}.ds-mark i:last-child{border:0}.ds-search{margin-left:auto;display:flex;align-items:center;gap:.5rem;width:min(28rem,100%);padding:0 .75rem;background:#2a3240;border:1px solid #3c4556;border-radius:4px;color:#c9cdd6}.ds-search:focus-within{border-color:#8fb0f0}.ds-search input{width:100%;padding:.5rem 0;background:none;border:0;outline:none;color:var(--paper);font:inherit}.ds-search input::placeholder{color:#a2a9b6}"
+    },
+    {
+      "name": "Status Filter",
+      "kind": "input",
+      "refersTo": "status-option",
+      "description": "Checkbox rows of key, label and count; unchecked rows fade and empty their key.",
+      "html": "<fieldset class=\"ds-filter\"><label><input type=\"checkbox\" checked><i style=\"background:var(--relevant)\"></i>Relevant<span>12</span></label><label><input type=\"checkbox\" checked><i style=\"background:var(--review-key)\"></i>Needs review<span>4</span></label><label><input type=\"checkbox\"><i style=\"background:var(--not-relevant)\"></i>Not relevant<span>31</span></label></fieldset>",
+      "css": ":host{--paper:#fbfbf8;--paper-sunk:#f2f1ec;--paper-raised:#fff;--ink:#1d2430;--ink-2:#4a5263;--ink-3:#6b7383;--rule:#1d2430;--rule-soft:#d5d3cb;--focus:#2b5fd9;--relevant:#1f7a4d;--review:#a86f00;--review-key:#c98a12;--not-relevant:#3d6fb6;--error:#c2412d;--noise:#7b8494;--review-tint:#fbf0d9;--error-tint:#f8e4df;--band-intake:#e3ddcc;--band-classify:#b9cde8;--band-investigate:#f0c3d3;--band-documents:#f3df98;--band-reassess:#c3e0cb;--band-close:#d6cdea;--sans:'Public Sans',system-ui,sans-serif} .ds-filter{display:grid;gap:2px;max-width:15rem;margin:0;padding:0;border:0;font:400 .8125rem/1.55 var(--sans);color:var(--ink)}.ds-filter label{position:relative;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.625rem;padding:.375rem .5rem;border-radius:3px;cursor:pointer}.ds-filter label:hover{background:var(--paper-sunk)}.ds-filter input{position:absolute;opacity:0}.ds-filter i{width:.75rem;height:.75rem;border:1px solid var(--rule)}.ds-filter span{color:var(--ink-3)}.ds-filter label:has(input:not(:checked)){color:var(--ink-3)}.ds-filter label:has(input:not(:checked)) i{background:transparent!important}.ds-filter label:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:-2px}"
+    },
+    {
+      "name": "Select",
+      "kind": "input",
+      "refersTo": "select",
+      "description": "Site and account filters.",
+      "html": "<label class=\"ds-sel\">Site<select><option>All sites</option><option>mcmc.gov.my</option></select></label>",
+      "css": ":host{--paper:#fbfbf8;--paper-sunk:#f2f1ec;--paper-raised:#fff;--ink:#1d2430;--ink-2:#4a5263;--ink-3:#6b7383;--rule:#1d2430;--rule-soft:#d5d3cb;--focus:#2b5fd9;--relevant:#1f7a4d;--review:#a86f00;--review-key:#c98a12;--not-relevant:#3d6fb6;--error:#c2412d;--noise:#7b8494;--review-tint:#fbf0d9;--error-tint:#f8e4df;--band-intake:#e3ddcc;--band-classify:#b9cde8;--band-investigate:#f0c3d3;--band-documents:#f3df98;--band-reassess:#c3e0cb;--band-close:#d6cdea;--sans:'Public Sans',system-ui,sans-serif} .ds-sel{display:grid;gap:.375rem;max-width:15rem;font:700 .8125rem/1.55 var(--sans);color:var(--ink)}.ds-sel select{appearance:none;padding:.5rem 2rem .5rem .625rem;font:400 .8125rem var(--sans);color:var(--ink);background:var(--paper-raised) url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%231d2430' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E\") no-repeat right .5rem center/1rem;border:1px solid var(--rule-soft);border-radius:3px}.ds-sel select:hover{border-color:var(--ink-3)}.ds-sel select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}"
+    },
+    {
+      "name": "Tabs and Tags",
+      "kind": "custom",
+      "refersTo": "tab",
+      "description": "Flat section tabs; square tags for technologies and parameters.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button role=\"tab\" aria-selected=\"true\">Before / after</button><button role=\"tab\" aria-selected=\"false\">Diff</button><button role=\"tab\" aria-selected=\"false\">Changed elements</button></div><div class=\"ds-tags\"><span>Radio equipment</span><span>2 GHz band</span></div>",
+      "css": ":host{--paper:#fbfbf8;--paper-sunk:#f2f1ec;--paper-raised:#fff;--ink:#1d2430;--ink-2:#4a5263;--ink-3:#6b7383;--rule:#1d2430;--rule-soft:#d5d3cb;--focus:#2b5fd9;--relevant:#1f7a4d;--review:#a86f00;--review-key:#c98a12;--not-relevant:#3d6fb6;--error:#c2412d;--noise:#7b8494;--review-tint:#fbf0d9;--error-tint:#f8e4df;--band-intake:#e3ddcc;--band-classify:#b9cde8;--band-investigate:#f0c3d3;--band-documents:#f3df98;--band-reassess:#c3e0cb;--band-close:#d6cdea;--sans:'Public Sans',system-ui,sans-serif} .ds-tabs{display:flex;border-bottom:1px solid var(--rule-soft);font-family:var(--sans)}.ds-tabs button{padding:.5rem .875rem;margin-bottom:-1px;background:none;border:1px solid transparent;border-bottom:0;font:600 .8125rem var(--sans);color:var(--ink-2);cursor:pointer}.ds-tabs button:hover{color:var(--ink)}.ds-tabs button[aria-selected=true]{color:var(--ink);background:var(--paper-raised);border-color:var(--rule-soft)}.ds-tabs button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}.ds-tags{display:flex;gap:.375rem;margin-top:.75rem}.ds-tags span{padding:.125rem .5rem;border:1px solid var(--rule-soft);background:var(--paper-raised);font:.75rem var(--sans)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Spectrum Allocation Chart",
+    "overview": "**Creative North Star: \"The Spectrum Allocation Chart\"**\n\nThe interface is printed chart stock. Every regulatory change is drawn as a band: its trip through the workflow as one horizontal strip of flat, pastel segments separated by black hairlines, the way a frequency allocation chart shows who owns each slice of spectrum. Segment width is time spent; segment colour is the kind of step. The register is a ruled table of these bands; the detail view enlarges the band into a labelled strip across the page, with the verdict and its evidence above it.\n\nDensity is high and calm. One body size carries almost all reading, figures are tabular everywhere, and columns are fixed so a change of state restyles a row without moving it. Colour does two separate jobs that never mix: saturated keys say what the system decided, pastel bands say how it got there. Depth comes from hairlines and paper tone, not shadow. The stock admin template (sidebar navigation, KPI tiles, rounded pill badges) is refused.",
+    "keyCharacteristics": [
+      "Warm off-white chart stock, near-black ink, 1px black hairlines around every band, table and verdict panel.",
+      "Two colour vocabularies: saturated verdict keys and pastel workflow bands.",
+      "Square corners everywhere except form controls (3-4px).",
+      "Public Sans throughout, tabular numerals, a single uppercase register reserved for band segment labels.",
+      "Fixed three-step confidence mark, the same in every context."
+    ],
+    "rules": [
+      {
+        "name": "The Two Inks Rule",
+        "body": "Verdict keys are saturated and say what was decided; band pastels say which step ran. A verdict colour never fills a band segment and a band pastel never signals a verdict. The only crossover is the error hatch, which marks a failed step.",
+        "section": "colors"
+      },
+      {
+        "name": "The Key Plus Word Rule",
+        "body": "A verdict is always a bordered square key followed by its label text, never colour alone.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Reading Size Rule",
+        "body": "Text that is read sits at body or small. Larger sizes are only for the three heading roles; nothing is set large for emphasis.",
+        "section": "typography"
+      },
+      {
+        "name": "The Band Label Rule",
+        "body": "Uppercase tracked type belongs to band segment labels, the chart's own annotation. It is not used for headings, section intros or categories elsewhere.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "Every band, table and verdict panel is outlined by a 1px ink rule; band segments are separated by the same rule. If a structure needs separating, it gets a line, not a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** draw every workflow trace as a band: ink-outlined, flat pastel segments, widths proportional to duration, 1px ink hairlines between segments.",
+      "**Do** pair every verdict colour with a bordered key square and its word.",
+      "**Do** keep table columns fixed so a state change restyles a row without reflowing it.",
+      "**Do** use the three-cell confidence mark wherever confidence appears.",
+      "**Do** keep reading text at 0.9375rem or 0.8125rem with tabular numerals.",
+      "**Do** mark selection and focus with ink or `focus` lines (inset 3px underline, 2px outline), not with shadows or fills."
+    ],
+    "donts": [
+      "**Don't** add a sidebar, KPI tiles or rounded pill badges; this is a ruled chart, not an admin template.",
+      "**Don't** use verdict colours as band fills or band pastels as verdict signals.",
+      "**Don't** round containers, tags, keys or bands; radius is for form controls only (3-4px).",
+      "**Don't** add drop shadows; depth is paper tone and hairlines.",
+      "**Don't** use uppercase tracked type outside band segment labels."
+    ]
+  }
+}
